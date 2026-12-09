@@ -299,10 +299,11 @@ ${isEpic ? '🚀 ¡ESTO ES LO QUE ESPERABAS!' : '🔥 ¡Momento de salir!'}
         try { telegramPhoto = await sendPhotoToChannel(chartUrl, msg); }
         catch (e) { console.error('Telegram sendPhoto falló, se envía texto:', e.message); }
     }
+    // Cada canal sale aunque el otro falle
+    let telegramSent = telegramPhoto;
     if (!telegramPhoto) {
-        try { await sendToChannel(msg); } catch(e) {
-            return res.status(500).json({ error: 'Error enviando mensaje a Telegram', detail: e.message });
-        }
+        try { await sendToChannel(msg); telegramSent = true; }
+        catch (e) { console.error('Telegram falló:', e.message); }
     }
 
     // WhatsApp — texto plano (sin HTML)
@@ -313,10 +314,15 @@ ${isEpic ? '🚀 ¡ESTO ES LO QUE ESPERABAS!' : '🔥 ¡Momento de salir!'}
     // WhatsApp grupos, contactos y suscriptores (Green API)
     const groupSent = await sendToGreenAPITargets(db, waMsg, chartUrl);
 
+    // Si no salió por ningún canal, no se registra: el cron reintenta en 15 min
+    if (!telegramSent && groupSent === 0) {
+        return res.status(500).json({ error: 'La alerta no salió por Telegram ni por WhatsApp' });
+    }
+
     await saveLastAlertTime(db);
     return res.status(200).json({ ok: true, sent: true,
         wind: { speed: wind.speed.toFixed(1), cardinal, avg: consistency.avg, readings: consistency.count },
-        telegram: true, chart: Boolean(chartUrl),
+        telegram: telegramSent, chart: Boolean(chartUrl),
         whatsapp: { sent: groupSent }
     });
 }
