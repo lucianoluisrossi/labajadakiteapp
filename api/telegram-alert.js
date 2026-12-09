@@ -105,7 +105,7 @@ async function sendToGreenAPITargets(db, text, imageUrl = null) {
     return results.filter(Boolean).length;
 }
 
-async function getCurrentWind() {
+export async function getCurrentWind() {
     const APP_KEY = process.env.ECOWITT_APP_KEY;
     const API_KEY = process.env.ECOWITT_API_KEY;
     const MAC     = process.env.ECOWITT_MAC;

@@ -1590,7 +1590,37 @@ try {
             windTierBanner.classList.toggle('hidden', !text);
         }
         if (changed) renderHistoryForTier();
+        if (changed || !kitebotLoadedAt) loadKitebot();
     }
+
+    // --- KITEBOT: veredicto con IA (api/verdict.js), solo con viento en vivo ---
+    const kitebotCard = document.getElementById('kitebot-card');
+    const kitebotText = document.getElementById('kitebot-text');
+    const kitebotMeta = document.getElementById('kitebot-meta');
+    let kitebotLoadedAt = 0;
+
+    async function loadKitebot() {
+        if (!kitebotCard || !authResolved) return;
+        kitebotLoadedAt = Date.now();
+        if (windTier !== 'live' || !currentUser) {
+            kitebotText.textContent = '🔒 El análisis del viento con IA es para Kiter VIP. Probalo →';
+            kitebotMeta.textContent = '';
+            kitebotCard.classList.remove('hidden');
+            return;
+        }
+        try {
+            const r = await authFetch('/api/verdict');
+            if (!r.ok) { kitebotCard.classList.add('hidden'); return; }
+            const { text, generated_at } = await r.json();
+            kitebotText.textContent = text;
+            kitebotMeta.textContent = `Actualizado ${new Date(generated_at).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })} · generado con IA, puede equivocarse`;
+            kitebotCard.classList.remove('hidden');
+        } catch (e) {
+            kitebotCard.classList.add('hidden');
+        }
+    }
+    kitebotCard?.addEventListener('click', () => { if (windTier !== 'live') openLiveUpsell(); });
+    setInterval(() => { if (document.visibilityState === 'visible') loadKitebot(); }, 15 * 60000);
     // Invitación al vivo: sin sesión pide login; con sesión abre el modal VIP
     function openLiveUpsell() {
         if (!currentUser?.email) {
