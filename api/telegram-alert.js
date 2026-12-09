@@ -4,6 +4,7 @@
 
 import { initFirebase } from './_firebase.js';
 import admin from 'firebase-admin';
+import { requireRole } from './_auth.js';
 
 const TELEGRAM_API = 'https://api.telegram.org/bot';
 
@@ -211,16 +212,26 @@ async function saveLastAlertTime(db) {
     });
 }
 
+// Chequeo automático: el cron de Vercel manda `Authorization: Bearer CRON_SECRET`; se mantiene ALERT_API_KEY
+// para llamadores externos. Sin ninguno de los dos configurado queda abierto (respeta todos los filtros).
+function isAuthorizedCaller(req) {
+    const cronSecret = process.env.CRON_SECRET;
+    const apiKey = process.env.ALERT_API_KEY;
+    if (!cronSecret && !apiKey) return true;
+    if (cronSecret && req.headers?.authorization === `Bearer ${cronSecret}`) return true;
+    return Boolean(apiKey) && (req.headers?.['x-api-key'] || req.query?.key) === apiKey;
+}
+
 // --- Handler principal ---
 export default async function handler(req, res) {
-    // Seguridad opcional con ALERT_API_KEY
-    const expectedKey = process.env.ALERT_API_KEY;
-    if (expectedKey) {
-        const apiKey = req.headers['x-api-key'] || req.query.key;
-        if (apiKey !== expectedKey) return res.status(401).json({ error: 'No autorizado' });
-    }
+    const isTest = req.query?.test === 'true';
 
-    const isTest = req.query.test === 'true';
+    // Prueba: se salta todos los filtros, así que solo la puede disparar un admin (botón del panel)
+    if (isTest) {
+        if (!await requireRole(req, res, initFirebase(), ['admin'])) return;
+    } else if (!isAuthorizedCaller(req)) {
+        return res.status(401).json({ error: 'No autorizado' });
+    }
 
     // 1. Horario (9-19hs Argentina)
     if (!isTest && !isWithinAlertHours()) {
@@ -319,7 +330,7 @@ ${isEpic ? '🚀 ¡ESTO ES LO QUE ESPERABAS!' : '🔥 ¡Momento de salir!'}
         return res.status(500).json({ error: 'La alerta no salió por Telegram ni por WhatsApp' });
     }
 
-    await saveLastAlertTime(db);
+    if (!isTest) await saveLastAlertTime(db);
     return res.status(200).json({ ok: true, sent: true,
         wind: { speed: wind.speed.toFixed(1), cardinal, avg: consistency.avg, readings: consistency.count },
         telegram: telegramSent, chart: Boolean(chartUrl),

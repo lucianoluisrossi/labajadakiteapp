@@ -3080,7 +3080,7 @@ try {
         adminTestAlertBtn.textContent = 'Enviando...';
         if (adminTestAlertResult) adminTestAlertResult.classList.add('hidden');
         try {
-            const res = await fetch('/api/telegram-alert?test=true');
+            const res = await authFetch('/api/telegram-alert?test=true');
             const json = await res.json();
             if (adminTestAlertResult) {
                 adminTestAlertResult.textContent = json.ok ? '✅ Alerta enviada correctamente' : `⚠️ ${JSON.stringify(json)}`;

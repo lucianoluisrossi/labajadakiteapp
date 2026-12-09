@@ -26,7 +26,11 @@ const fakeDb = {
 
 mock.module(new URL('../api/_firebase.js', import.meta.url).href, { namedExports: { initFirebase: () => fakeDb } });
 mock.module('firebase-admin', {
-    defaultExport: { firestore: { Timestamp: { fromMillis: ts }, FieldValue: { serverTimestamp: () => 'TS' } } },
+    defaultExport: {
+        firestore: { Timestamp: { fromMillis: ts }, FieldValue: { serverTimestamp: () => 'TS' } },
+        // ID tokens válidos: 'tok-<uid>'
+        auth: () => ({ verifyIdToken: async (t) => { if (!t.startsWith('tok-')) throw new Error('bad'); return { uid: t.slice(4) }; } }),
+    },
 });
 
 Object.assign(process.env, {
@@ -53,12 +57,15 @@ beforeEach(() => {
     calls = []; failures = new Set(); store.clear();
     const now = Date.now();
     for (let i = 0; i < 10; i++) store.set(`wind_history/${i}`, { v: 15 + i, t: ts(now - (10 - i) * 60000) });
+    store.set('usuarios/admin', { role: 'admin' });
+    store.set('usuarios/kiter', { role: 'user' });
+    delete process.env.CRON_SECRET;
 });
 
-async function runAlert() {
+async function runAlert({ query = { test: 'true' }, headers = { authorization: 'Bearer tok-admin' } } = {}) {
     const out = {};
     const res = { status: (code) => { out.code = code; return { json: (b) => { out.body = b; } }; } };
-    await handler({ query: { test: 'true' }, headers: {} }, res);
+    await handler({ query, headers }, res);
     return out;
 }
 const sent = (method) => calls.filter(c => c.method === method);
@@ -109,7 +116,6 @@ test('si Telegram está caído, el WhatsApp sale igual y la alerta cuenta como e
     assert.equal(r.body.telegram, false);
     assert.equal(r.body.whatsapp.sent, 1);
     assert.equal(sent('sendFileByUrl').length, 1);
-    assert.ok(store.has('telegram_alerts/last_alert'));
 });
 
 test('si WhatsApp está caído, Telegram sale igual', async () => {
@@ -118,15 +124,46 @@ test('si WhatsApp está caído, Telegram sale igual', async () => {
     assert.equal(r.code, 200);
     assert.equal(r.body.telegram, true);
     assert.equal(r.body.whatsapp.sent, 0);
-    assert.ok(store.has('telegram_alerts/last_alert'));
 });
 
-test('si fallan los dos canales: 500 y no se registra la alerta (se reintenta en 15 min)', async () => {
+test('si fallan los dos canales: 500', async () => {
     failures.add('telegram');
     failures.add('greenapi');
     const r = await runAlert();
     assert.equal(r.code, 500);
+});
+
+// --- Acceso ---------------------------------------------------------------
+
+test('prueba sin sesión: 401 y no se envía nada', async () => {
+    const r = await runAlert({ headers: {} });
+    assert.equal(r.code, 401);
+    assert.equal(calls.length, 0);
+});
+
+test('prueba con sesión de un usuario que no es admin: 403 y no se envía nada', async () => {
+    const r = await runAlert({ headers: { authorization: 'Bearer tok-kiter' } });
+    assert.equal(r.code, 403);
+    assert.equal(calls.length, 0);
+});
+
+test('la prueba no registra la alerta (no frena las alertas reales 3 h)', async () => {
+    const r = await runAlert();
+    assert.equal(r.code, 200);
     assert.equal(store.has('telegram_alerts/last_alert'), false);
+});
+
+test('chequeo automático con CRON_SECRET configurado: sin el secreto, 401', async () => {
+    process.env.CRON_SECRET = 'cron';
+    const r = await runAlert({ query: {}, headers: {} });
+    assert.equal(r.code, 401);
+    assert.equal(calls.length, 0);
+});
+
+test('chequeo automático con el secreto correcto: pasa la autorización', async () => {
+    process.env.CRON_SECRET = 'cron';
+    const r = await runAlert({ query: {}, headers: { authorization: 'Bearer cron' } });
+    assert.equal(r.code, 200); // sale por horario, dirección o envío; lo importante es que no es 401
 });
 
 test('buildWindChartConfig: submuestrea a ≤ 61 puntos, horas 24 h y línea del umbral', () => {
