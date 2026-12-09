@@ -1286,6 +1286,8 @@ try {
     const connectionWarning = document.getElementById('connection-warning');
     const connectionWarningText = document.getElementById('connection-warning-text');
     const STALE_DATA_THRESHOLD_MINUTES = 15;
+    // Los datos con demora vienen del CDN (hasta 15 min, ver api/data.js): se les suma ese margen
+    const DELAYED_EXTRA_MINUTES = 15;
 
     function updateTimeAgo() {
         if (!lastUpdateTime) return;
@@ -1299,7 +1301,8 @@ try {
 
         // Mostrar/ocultar banner de conexión desactualizada
         if (connectionWarning) {
-            if (minutesAgo >= STALE_DATA_THRESHOLD_MINUTES) {
+            const threshold = STALE_DATA_THRESHOLD_MINUTES + (windTier === 'live' ? 0 : DELAYED_EXTRA_MINUTES);
+            if (minutesAgo >= threshold) {
                 connectionWarning.classList.remove('hidden');
                 if (connectionWarningText) {
                     connectionWarningText.textContent = `Última actualización hace ${minutesAgo} minutos. Posible problema de conexión en la estación.`;
