@@ -106,7 +106,7 @@
 
 ### `/api/telegram-alert.js`
 - Cron `*/15 * * * *` — verifica condiciones y envía alertas
-- Condiciones: promedio ≥14 kts en últimas 30min, dirección on-shore, hora 9-19hs AR (UTC-3)
+- Condiciones: promedio ≥16 kts en últimas 30min, dirección on-shore, hora 9-19hs AR (UTC-3)
 - Anti-spam: 1 alerta cada 3hs (doc `telegram_alerts/last_alert`)
 - Envía a: canal Telegram + grupo/contactos WhatsApp via Green API + suscriptores `greenapi_subscribers`
 - La alerta lleva un **gráfico PNG de las últimas 2 h** (QuickChart `/chart/create`): Telegram `sendPhoto`, WhatsApp `sendFileByUrl`, texto como epígrafe. Si el gráfico o el envío con imagen falla, sale texto

@@ -135,5 +135,5 @@ test('buildWindChartConfig: submuestrea a ≤ 61 puntos, horas 24 h y línea del
     const cfg = buildWindChartConfig(readings);
     assert.ok(cfg.data.labels.length <= 61);
     assert.equal(cfg.data.labels.at(-1), '17:00');
-    assert.ok(cfg.data.datasets[1].data.every(v => v === 14));
+    assert.ok(cfg.data.datasets[1].data.every(v => v === 16));
 });

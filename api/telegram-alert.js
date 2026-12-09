@@ -1,6 +1,6 @@
 // api/telegram-alert.js
 // Alerta de viento para canal de Telegram
-// Condiciones: ≥14 kts constante 30 min + dirección on-shore + anti-spam 3hs
+// Condiciones: ≥16 kts constante 30 min + dirección on-shore + anti-spam 3hs
 
 import { initFirebase } from './_firebase.js';
 import admin from 'firebase-admin';
@@ -8,7 +8,7 @@ import admin from 'firebase-admin';
 const TELEGRAM_API = 'https://api.telegram.org/bot';
 
 // --- Configuración del spot ---
-const WIND_THRESHOLD    = 14;                        // kts mínimos
+const WIND_THRESHOLD    = 16;                        // kts mínimos
 const WIND_DANGER       = 31;                        // kts — por encima: alerta viento muy fuerte
 const GOOD_DIRECTIONS   = ['ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO']; // favorables La Bajada (excluye N, NE, NO, NNE, NNO)
 const CONSISTENCY_MS    = 30 * 60 * 1000;            // ventana consistencia: 30 min
