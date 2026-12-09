@@ -416,6 +416,7 @@ try {
         const trialEnded = windAccess?.reason === 'none' && windAccess.trial_ends && Date.parse(windAccess.trial_ends) < Date.now();
         if (subtitle) subtitle.textContent = trialEnded ? 'Tu prueba VIP terminó · Seguí con el viento en vivo' : 'Viento en vivo, sin demora';
         vipModal.classList.remove('hidden');
+        vipModalLastShown = Date.now();
         loadVipKite();
         // Social proof: cargar count de VIPs activos
         const spEl = document.getElementById('vip-social-proof');
@@ -556,6 +557,29 @@ try {
             if (vipModal) showVipModal();
         }, 3000);
     }
+
+    // Repeticiones del modal VIP para quien no tiene viento en vivo:
+    // al volver a la app si pasaron 30 min, y mientras se usa cada 10 min
+    let vipModalLastShown = 0;
+    const VIP_MODAL_ON_RETURN_MS = 30 * 60000;
+    const VIP_MODAL_WHILE_USING_MS = 10 * 60000;
+
+    function anyOverlayOpen() {
+        return [...document.querySelectorAll('.fixed.inset-0')]
+            .some(el => !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none');
+    }
+
+    function repeatVipModal(minGapMs) {
+        if (!supportBannerInitialized || currentUserIsVip || windTier === 'live') return;
+        if (document.visibilityState !== 'visible' || viewDashboard?.classList.contains('hidden')) return;
+        if (Date.now() - vipModalLastShown < minGapMs || anyOverlayOpen()) return;
+        showVipModal();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') setTimeout(() => repeatVipModal(VIP_MODAL_ON_RETURN_MS), 1500);
+    });
+    setInterval(() => repeatVipModal(VIP_MODAL_WHILE_USING_MS), 60000);
     // Cerrar el modal no abre el link de alertas: las alertas son solo VIP
     function closeVipModalAndOpenLink() {
         if (vipModal) vipModal.classList.add('hidden');
