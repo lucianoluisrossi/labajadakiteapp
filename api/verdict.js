@@ -1,5 +1,5 @@
 // /api/verdict.js
-// Veredicto "El Baqueano": análisis corto del día con Claude, solo para quien tiene viento en vivo (VIP o prueba).
+// Veredicto del día: análisis corto del día con Claude, solo para quien tiene viento en vivo (VIP o prueba).
 // Se genera como máximo una vez cada 15 min para todos (app_config/kitebot_verdict) y se reparte desde ahí.
 
 import Anthropic from '@anthropic-ai/sdk';
@@ -19,7 +19,7 @@ const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast?latitude=-38.86&lon
 const LAST_HOUR = 20;   // the forecast window ends at sunset-ish, the last useful hour to sail
 const FIRST_HOUR = 9;   // at night, tomorrow's window starts here
 
-const SYSTEM_PROMPT = `Sos "El Baqueano", un kiter local del spot La Bajada, en Claromecó (Argentina).
+const SYSTEM_PROMPT = `Sos un kiter local del spot La Bajada, en Claromecó (Argentina).
 Con los datos que te pasan, escribí un veredicto para los kiters: máximo 2 oraciones y 35 palabras, en español rioplatense, con jerga de kite ("arrachado", "se plancha", "ideal para 9m").
 
 Del spot:

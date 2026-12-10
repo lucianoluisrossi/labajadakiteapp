@@ -1,4 +1,4 @@
-// Tests del veredicto El Baqueano (/api/verdict): acceso VIP/prueba, caché de 15 min y armado del pedido a Claude.
+// Tests del análisis del día (/api/verdict): acceso VIP/prueba, caché de 15 min y armado del pedido a Claude.
 // Firestore, firebase-admin, el acceso al vivo, la lectura de Ecowitt y la SDK de Anthropic se reemplazan por fakes.
 // Correr con: npm test
 
@@ -164,10 +164,9 @@ test('pronóstico de noche: muestra el día siguiente de 9 a 20', async () => {
     assert.match(lines.at(-1), /^mañana 20:00 /);
 });
 
-test('el prompt usa el nombre nuevo y prohíbe inventar una mejora', async () => {
+test('el prompt no usa nombre de personaje y prohíbe inventar una mejora', async () => {
     await call();
     const system = claudeCalls[0].system;
-    assert.match(system, /El Baqueano/);
-    assert.doesNotMatch(system, /KiteBot/);
+    assert.doesNotMatch(system, /KiteBot|Baqueano/);
     assert.match(system, /no mejora en todo el día/);
 });
