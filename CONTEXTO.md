@@ -27,7 +27,7 @@
 | `EMAIL_UNSUB_SECRET` | Opcional. Firma de los links de baja de emails (si falta, se usa `RESEND_API_KEY`) |
 | `CRON_SECRET` | Opcional. Si existe, `/api/vip-expire` y `/api/telegram-alert` la exigen (Vercel la manda sola en los crons). `?test=true` de telegram-alert requiere sesión de admin |
 | `WINDY_API_KEY` | Pronóstico Windy |
-| `ANTHROPIC_API_KEY` | Claude API (KiteBot, `/api/verdict`). Sin ella la tarjeta de KiteBot no aparece para VIP |
+| `ANTHROPIC_API_KEY` | Claude API (El Baqueano, `/api/verdict`). Sin ella la tarjeta de El Baqueano no aparece para VIP |
 
 ---
 
@@ -156,9 +156,9 @@
 - Acceso cacheado 5 min en memoria por uid
 - Ojo: las claves Ecowitt están hardcodeadas en este archivo y el sitio sirve el código fuente de `api/*.js` (pendiente de seguridad)
 
-### `/api/verdict.js` (KiteBot)
+### `/api/verdict.js` (El Baqueano)
 - `GET` + `Authorization: Bearer <Firebase ID token>` — solo VIP o prueba (mismo acceso que `/api/data?live=1`); 401/403 si no
-- Claude Haiku 5.5 (`claude-haiku-5-5`, effort `low`) arma un veredicto de ≤35 palabras con el viento actual (Ecowitt), las últimas 3 h de `wind_history` y el pronóstico de 8 h de Open-Meteo (sin clave)
+- Claude Haiku 5.5 (`claude-haiku-5-5`, effort `low`) arma un veredicto de ≤35 palabras con el viento actual (Ecowitt), las últimas 3 h de `wind_history` y el pronóstico de Open-Meteo (sin clave) desde la hora actual hasta las 20 h; de noche, el del día siguiente de 9 a 20
 - Se genera como máximo cada 15 min para todos y se guarda en `app_config/kitebot_verdict`; si Claude falla devuelve el anterior (`stale: true`) o 503
 - En la app: tarjeta `#kitebot-card` bajo "Estado del Spot"; sin vivo muestra una invitación que abre el modal VIP
 - Reemplaza al endpoint viejo de Gemini (sin uso)

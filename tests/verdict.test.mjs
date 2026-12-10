@@ -1,4 +1,4 @@
-// Tests del veredicto KiteBot (/api/verdict): acceso VIP/prueba, caché de 15 min y armado del pedido a Claude.
+// Tests del veredicto El Baqueano (/api/verdict): acceso VIP/prueba, caché de 15 min y armado del pedido a Claude.
 // Firestore, firebase-admin, el acceso al vivo, la lectura de Ecowitt y la SDK de Anthropic se reemplazan por fakes.
 // Correr con: npm test
 
@@ -56,7 +56,13 @@ mock.module('@anthropic-ai/sdk', {
 // Pronóstico de Open-Meteo falso
 globalThis.fetch = async () => ({
     ok: true,
-    json: async () => ({ hourly: { time: ['2026-12-09T15:00'], wind_speed_10m: [20], wind_gusts_10m: [26], wind_direction_10m: [140] } }),
+    json: async () => {
+        // 48 hourly rows starting today (AR), so the window always has data whatever time the test runs
+        const day0 = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+        const day1 = new Date(Date.parse(day0) + 86400000).toISOString().slice(0, 10);
+        const time = [day0, day1].flatMap(d => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, '0')}:00`));
+        return { hourly: { time, wind_speed_10m: time.map(() => 20), wind_gusts_10m: time.map(() => 26), wind_direction_10m: time.map(() => 140) } };
+    },
 });
 
 process.env.ANTHROPIC_API_KEY = 'test';
@@ -90,7 +96,7 @@ test('VIP: genera el veredicto con Claude Haiku 5.5 y lo guarda', async () => {
     const prompt = claudeCalls[0].messages[0].content;
     assert.match(prompt, /18\.2/);   // viento actual
     assert.match(prompt, /SE/);      // dirección cardinal
-    assert.match(prompt, /15:00/);   // pronóstico
+    assert.match(prompt, /20 kts \(ráfagas 26\)/);   // pronóstico
     assert.equal(store.get('app_config/kitebot_verdict').text, 'SE de 18-23, ideal 9m.');
 });
 
@@ -134,4 +140,34 @@ test('si Claude rechaza (refusal) y no hay anterior: 503 sin guardar', async () 
     const r = await call();
     assert.equal(r.code, 503);
     assert.equal(store.has('app_config/kitebot_verdict'), false);
+});
+
+// Ventana del pronóstico: desde la hora actual hasta las 20 h; de noche, el día siguiente de 9 a 20
+const twoDays = (() => {
+    const time = [];
+    for (const day of ['2026-12-10', '2026-12-11']) for (let h = 0; h < 24; h++) time.push(`${day}T${String(h).padStart(2, '0')}:00`);
+    return { time, wind_speed_10m: time.map(() => 10), wind_gusts_10m: time.map(() => 15), wind_direction_10m: time.map(() => 180) };
+})();
+
+test('pronóstico de mañana temprano: cubre hasta las 20 h, no solo 8 horas', async () => {
+    const { forecastWindow } = await import('../api/verdict.js');
+    const lines = forecastWindow(twoDays, new Date('2026-12-10T06:43:00-03:00'));
+    assert.match(lines[0], /^06:00 /);
+    assert.match(lines.at(-1), /^20:00 /);
+    assert.equal(lines.length, 15);
+});
+
+test('pronóstico de noche: muestra el día siguiente de 9 a 20', async () => {
+    const { forecastWindow } = await import('../api/verdict.js');
+    const lines = forecastWindow(twoDays, new Date('2026-12-10T21:30:00-03:00'));
+    assert.match(lines[0], /^mañana 09:00 /);
+    assert.match(lines.at(-1), /^mañana 20:00 /);
+});
+
+test('el prompt usa el nombre nuevo y prohíbe inventar una mejora', async () => {
+    await call();
+    const system = claudeCalls[0].system;
+    assert.match(system, /El Baqueano/);
+    assert.doesNotMatch(system, /KiteBot/);
+    assert.match(system, /no mejora en todo el día/);
 });

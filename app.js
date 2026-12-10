@@ -1593,7 +1593,7 @@ try {
         if (changed || !kitebotLoadedAt) loadKitebot();
     }
 
-    // --- KITEBOT: veredicto con IA (api/verdict.js), solo con viento en vivo ---
+    // --- EL BAQUEANO: veredicto con IA (api/verdict.js), solo con viento en vivo ---
     const kitebotCard = document.getElementById('kitebot-card');
     const kitebotText = document.getElementById('kitebot-text');
     const kitebotMeta = document.getElementById('kitebot-meta');
