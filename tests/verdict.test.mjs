@@ -178,6 +178,8 @@ test('el prompt no usa nombre de personaje y prohíbe inventar una mejora', asyn
     const system = claudeCalls[0].system;
     assert.doesNotMatch(system, /KiteBot|Baqueano/);
     assert.match(system, /no mejora en todo el día/);
+    assert.match(system, /nunca escribas cifras de viento/i);   // sin nudos en el texto
+    assert.match(system, /no menciones las ráfagas/i);            // viento bueno sostenido: sin rachas
 });
 
 test('MET Norway: pasa de UTC y m/s a hora argentina y nudos', async () => {

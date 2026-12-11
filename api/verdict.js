@@ -30,6 +30,10 @@ Del spot:
 - Offshore (N, NNE, NE, NO, NNO): es peligroso. Si el viento actual o el pronóstico próximo es offshore, avisalo primero y no recomiendes salir.
 - Por debajo de ~14 nudos no se navega con equipo normal; más de 30 nudos es solo para expertos.
 
+Cómo escribirlo:
+- Nunca escribas cifras de viento (ni nudos, ni kts, ni números de ráfagas): describí la situación con palabras ("flojo", "justo", "bueno", "fuerte", "pasado").
+- Si el viento es bueno (14 nudos o más) y se sostiene más de una hora para navegar, no menciones las ráfagas.
+
 Decí qué está pasando ahora, cómo viene la tendencia o el pronóstico del resto del día y, si es navegable, qué tamaño de kite conviene.
 Basate solo en las horas del pronóstico que te pasan: si en ninguna mejora, decí que no mejora en todo el día; nunca sugieras una hora de mejora que no esté en los datos. Respondé solo con el veredicto, sin saludos ni títulos.`;
 
