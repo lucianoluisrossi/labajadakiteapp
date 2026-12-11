@@ -53,17 +53,24 @@ mock.module('@anthropic-ai/sdk', {
     },
 });
 
-// Pronóstico de Open-Meteo falso
-globalThis.fetch = async () => ({
-    ok: true,
-    json: async () => {
-        // 48 hourly rows starting today (AR), so the window always has data whatever time the test runs
-        const day0 = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
-        const day1 = new Date(Date.parse(day0) + 86400000).toISOString().slice(0, 10);
-        const time = [day0, day1].flatMap(d => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, '0')}:00`));
-        return { hourly: { time, wind_speed_10m: time.map(() => 20), wind_gusts_10m: time.map(() => 26), wind_direction_10m: time.map(() => 140) } };
-    },
-});
+// Pronóstico de MET Norway falso
+let forecastRequests = [];
+globalThis.fetch = async (url, opts) => {
+    forecastRequests.push({ url, opts });
+    return {
+        ok: true,
+        json: async () => {
+            // 48 hourly rows (UTC) from today 00:00 AR time, so the window always has data whatever time the test runs
+            const day0 = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+            const start = Date.parse(`${day0}T03:00:00Z`);
+            const timeseries = Array.from({ length: 48 }, (_, h) => ({
+                time: new Date(start + h * 3600000).toISOString().replace('.000', ''),
+                data: { instant: { details: { wind_speed: 10, wind_from_direction: 140 } } },
+            }));
+            return { properties: { timeseries } };
+        },
+    };
+};
 
 process.env.ANTHROPIC_API_KEY = 'test';
 const { default: handler } = await import('../api/verdict.js');
@@ -96,7 +103,9 @@ test('VIP: genera el veredicto con Claude Haiku 5.5 y lo guarda', async () => {
     const prompt = claudeCalls[0].messages[0].content;
     assert.match(prompt, /18\.2/);   // viento actual
     assert.match(prompt, /SE/);      // dirección cardinal
-    assert.match(prompt, /20 kts \(ráfagas 26\)/);   // pronóstico
+    assert.match(prompt, /19\.4 kts SE/);   // pronóstico (10 m/s)
+    assert.match(forecastRequests.at(-1).url, /api\.met\.no/);
+    assert.ok(forecastRequests.at(-1).opts.headers['User-Agent']);   // MET Norway requires identification
     assert.equal(store.get('app_config/kitebot_verdict').text, 'SE de 18-23, ideal 9m.');
 });
 
@@ -169,4 +178,13 @@ test('el prompt no usa nombre de personaje y prohíbe inventar una mejora', asyn
     const system = claudeCalls[0].system;
     assert.doesNotMatch(system, /KiteBot|Baqueano/);
     assert.match(system, /no mejora en todo el día/);
+});
+
+test('MET Norway: pasa de UTC y m/s a hora argentina y nudos', async () => {
+    const { metToHourly, forecastWindow } = await import('../api/verdict.js');
+    const hourly = metToHourly([{ time: '2026-12-11T17:00:00Z', data: { instant: { details: { wind_speed: 10, wind_from_direction: 90 } } } }]);
+    assert.equal(hourly.time[0], '2026-12-11T14:00');
+    assert.equal(hourly.wind_speed_10m[0], 19.4);
+    const [line] = forecastWindow(hourly, new Date('2026-12-11T09:00:00-03:00'));
+    assert.equal(line, '14:00 19.4 kts E');   // sin ráfagas: MET Norway no las da fuera de los países nórdicos
 });

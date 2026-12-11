@@ -158,7 +158,7 @@
 
 ### `/api/verdict.js` (análisis del día)
 - `GET` + `Authorization: Bearer <Firebase ID token>` — solo VIP o prueba (mismo acceso que `/api/data?live=1`); 401/403 si no
-- Claude Haiku 5.5 (`claude-haiku-5-5`, effort `low`) arma un veredicto de ≤35 palabras con el viento actual (Ecowitt), las últimas 3 h de `wind_history` y el pronóstico de Open-Meteo (sin clave) desde la hora actual hasta las 20 h; de noche, el del día siguiente de 9 a 20
+- Claude Haiku 5.5 (`claude-haiku-5-5`, effort `low`) arma un veredicto de ≤35 palabras con el viento actual (Ecowitt), las últimas 3 h de `wind_history` y el pronóstico de MET Norway (api.met.no, gratis, CC BY 4.0, uso comercial citando la fuente; sin ráfagas fuera de los países nórdicos) desde la hora actual hasta las 20 h; de noche, el del día siguiente de 9 a 20
 - Se genera como máximo cada 15 min para todos y se guarda en `app_config/kitebot_verdict`; si Claude falla devuelve el anterior (`stale: true`) o 503
 - En la app: tarjeta `#kitebot-card` bajo "Estado del Spot"; sin vivo muestra una invitación que abre el modal VIP
 - Reemplaza al endpoint viejo de Gemini (sin uso)

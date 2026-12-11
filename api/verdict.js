@@ -13,9 +13,12 @@ const CACHE_MS = 15 * 60 * 1000;
 const HISTORY_MS = 3 * 3600 * 1000;
 const VERDICT_DOC = ['app_config', 'kitebot_verdict'];
 // La Bajada, Claromecó
-const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast?latitude=-38.86&longitude=-60.07'
-    + '&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m&wind_speed_unit=kn'
-    + '&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=2';
+// MET Norway (api.met.no): free, CC BY 4.0, commercial use allowed with credit; requires an identifying User-Agent.
+// Outside the Nordic countries it has no gusts.
+const FORECAST_URL = 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=-38.86&lon=-60.07';
+const FORECAST_HEADERS = { 'User-Agent': 'labajadakite.app wind-verdict' };
+const AR_OFFSET_MS = 3 * 3600000;   // Argentina is UTC-3 all year (no DST)
+const MS_TO_KTS = 1.94384;
 const LAST_HOUR = 20;   // the forecast window ends at sunset-ish, the last useful hour to sail
 const FIRST_HOUR = 9;   // at night, tomorrow's window starts here
 
@@ -54,20 +57,33 @@ export function forecastWindow(hourly, now) {
     const nowHour = Number(hhmm(now.getTime()).slice(0, 2));
     const rows = hourly.time.map((t, i) => ({
         day: t.slice(0, 10), hour: Number(t.slice(11, 13)),
-        text: `${t.slice(11, 16)} ${hourly.wind_speed_10m[i]} kts (ráfagas ${hourly.wind_gusts_10m[i]}) ${degreesToCardinal(hourly.wind_direction_10m[i])}`,
+        text: `${t.slice(11, 16)} ${hourly.wind_speed_10m[i]} kts${hourly.wind_gusts_10m ? ` (ráfagas ${hourly.wind_gusts_10m[i]})` : ''} ${degreesToCardinal(hourly.wind_direction_10m[i])}`,
     }));
     const rest = rows.filter(r => r.day === today && r.hour >= nowHour && r.hour <= LAST_HOUR);
     if (rest.length) return rest.map(r => r.text);
     return rows.filter(r => r.day > today && r.hour >= FIRST_HOUR && r.hour <= LAST_HOUR).slice(0, LAST_HOUR - FIRST_HOUR + 1).map(r => `mañana ${r.text}`);
 }
 
-// null si Open-Meteo no responde: el veredicto sale igual, sin pronóstico
+// MET Norway timeseries (UTC, m/s) -> hourly rows in Argentina local time and knots
+export function metToHourly(timeseries) {
+    const time = [], wind_speed_10m = [], wind_direction_10m = [];
+    for (const t of timeseries) {
+        const d = t.data?.instant?.details;
+        if (d?.wind_speed == null) continue;
+        time.push(new Date(Date.parse(t.time) - AR_OFFSET_MS).toISOString().slice(0, 16));
+        wind_speed_10m.push(Math.round(d.wind_speed * MS_TO_KTS * 10) / 10);
+        wind_direction_10m.push(d.wind_from_direction);
+    }
+    return { time, wind_speed_10m, wind_direction_10m };
+}
+
+// null si MET Norway no responde: el veredicto sale igual, sin pronóstico
 async function getForecast() {
     try {
-        const res = await fetch(FORECAST_URL);
+        const res = await fetch(FORECAST_URL, { headers: FORECAST_HEADERS });
         if (!res.ok) return null;
-        const { hourly } = await res.json();
-        return forecastWindow(hourly, new Date());
+        const { properties } = await res.json();
+        return forecastWindow(metToHourly(properties.timeseries), new Date());
     } catch (e) {
         console.warn('verdict: pronóstico no disponible', e.message);
         return null;
@@ -81,7 +97,7 @@ async function generateVerdict(db) {
     const prompt = [
         `Ahora (${hhmm(Date.now())}): viento ${wind.speed.toFixed(1)} kts, ráfagas ${wind.gust.toFixed(1)} kts, dirección ${degreesToCardinal(wind.direction)} (${wind.direction}°).`,
         `Últimas 3 horas (promedio en la estación): ${history.length ? history.join(', ') : 'sin datos'}.`,
-        `Pronóstico hora por hora (modelo, puede diferir de la estación): ${forecast ? forecast.join('; ') : 'no disponible'}.`,
+        `Pronóstico hora por hora (MET Norway, sin ráfagas; puede diferir de la estación): ${forecast ? forecast.join('; ') : 'no disponible'}.`,
     ].join('\n');
 
     const client = new Anthropic();

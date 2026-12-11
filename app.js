@@ -1613,7 +1613,7 @@ try {
             if (!r.ok) { kitebotCard.classList.add('hidden'); return; }
             const { text, generated_at } = await r.json();
             kitebotText.textContent = text;
-            kitebotMeta.textContent = `Actualizado ${new Date(generated_at).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })} · generado con IA, puede equivocarse`;
+            kitebotMeta.textContent = `Actualizado ${new Date(generated_at).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })} · generado con IA, puede equivocarse · pronóstico: MET Norway`;
             kitebotCard.classList.remove('hidden');
         } catch (e) {
             kitebotCard.classList.add('hidden');
