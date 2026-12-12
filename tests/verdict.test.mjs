@@ -180,6 +180,8 @@ test('el prompt no usa nombre de personaje y prohíbe inventar una mejora', asyn
     assert.match(system, /no mejora en todo el día/);
     assert.match(system, /nunca escribas cifras de viento/i);   // sin nudos en el texto
     assert.match(system, /no menciones las ráfagas/i);            // viento bueno sostenido: sin rachas
+    assert.match(system, /español argentino/i);
+    assert.match(system, /rolar/);   // listed as a word to avoid
 });
 
 test('MET Norway: pasa de UTC y m/s a hora argentina y nudos', async () => {
