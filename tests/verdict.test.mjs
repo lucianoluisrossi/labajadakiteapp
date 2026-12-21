@@ -151,36 +151,40 @@ test('si Claude rechaza (refusal) y no hay anterior: 503 sin guardar', async () 
     assert.equal(store.has('app_config/kitebot_verdict'), false);
 });
 
-// Ventana del pronóstico: desde la hora actual hasta las 20 h; de noche, el día siguiente de 9 a 20
-const twoDays = (() => {
+// Ventana del pronóstico: lo que queda de hoy hasta las 20 h y los próximos 3 días de 9 a 20
+const fiveDays = (() => {
     const time = [];
-    for (const day of ['2026-12-10', '2026-12-11']) for (let h = 0; h < 24; h++) time.push(`${day}T${String(h).padStart(2, '0')}:00`);
+    for (const day of ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14']) for (let h = 0; h < 24; h++) time.push(`${day}T${String(h).padStart(2, '0')}:00`);
     return { time, wind_speed_10m: time.map(() => 10), wind_gusts_10m: time.map(() => 15), wind_direction_10m: time.map(() => 180) };
 })();
 
-test('pronóstico de mañana temprano: cubre hasta las 20 h, no solo 8 horas', async () => {
+test('pronóstico de mañana temprano: resto de hoy y los próximos 3 días', async () => {
     const { forecastWindow } = await import('../api/verdict.js');
-    const lines = forecastWindow(twoDays, new Date('2026-12-10T06:43:00-03:00'));
-    assert.match(lines[0], /^06:00 /);
-    assert.match(lines.at(-1), /^20:00 /);
-    assert.equal(lines.length, 15);
+    const lines = forecastWindow(fiveDays, new Date('2026-12-10T06:43:00-03:00'));
+    assert.match(lines[0], /^hoy 06:00 /);
+    assert.ok(lines.includes(lines.find(l => /^hoy 20:00 /.test(l))));
+    assert.ok(lines.some(l => /^viernes 11 09:00 /.test(l)));
+    assert.match(lines.at(-1), /^domingo 13 20:00 /);
+    assert.ok(!lines.some(l => /^lunes 14/.test(l)));
+    assert.equal(lines.length, 15 + 3 * 12);
 });
 
-test('pronóstico de noche: muestra el día siguiente de 9 a 20', async () => {
+test('pronóstico de noche: arranca en el día siguiente', async () => {
     const { forecastWindow } = await import('../api/verdict.js');
-    const lines = forecastWindow(twoDays, new Date('2026-12-10T21:30:00-03:00'));
-    assert.match(lines[0], /^mañana 09:00 /);
-    assert.match(lines.at(-1), /^mañana 20:00 /);
+    const lines = forecastWindow(fiveDays, new Date('2026-12-10T21:30:00-03:00'));
+    assert.match(lines[0], /^viernes 11 09:00 /);
+    assert.ok(!lines.some(l => l.startsWith('hoy')));
 });
 
 test('el prompt no usa nombre de personaje y prohíbe inventar una mejora', async () => {
     await call();
     const system = claudeCalls[0].system;
     assert.doesNotMatch(system, /KiteBot|Baqueano/);
-    assert.match(system, /no mejora en todo el día/);
+    assert.match(system, /hoy no mejora/);
     assert.match(system, /nunca escribas cifras de viento/i);   // sin nudos en el texto
     assert.match(system, /no menciones las ráfagas/i);            // viento bueno sostenido: sin rachas
     assert.match(system, /español argentino/i);
+    assert.match(system, /próximos 3 días/);
     assert.match(system, /rolar/);   // listed as a word to avoid
 });
 
@@ -190,5 +194,5 @@ test('MET Norway: pasa de UTC y m/s a hora argentina y nudos', async () => {
     assert.equal(hourly.time[0], '2026-12-11T14:00');
     assert.equal(hourly.wind_speed_10m[0], 19.4);
     const [line] = forecastWindow(hourly, new Date('2026-12-11T09:00:00-03:00'));
-    assert.equal(line, '14:00 19.4 kts E');   // sin ráfagas: MET Norway no las da fuera de los países nórdicos
+    assert.equal(line, 'hoy 14:00 19.4 kts E');   // sin ráfagas: MET Norway no las da fuera de los países nórdicos
 });

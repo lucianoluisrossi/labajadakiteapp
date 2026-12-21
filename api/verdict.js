@@ -20,10 +20,11 @@ const FORECAST_HEADERS = { 'User-Agent': 'labajadakite.app wind-verdict' };
 const AR_OFFSET_MS = 3 * 3600000;   // Argentina is UTC-3 all year (no DST)
 const MS_TO_KTS = 1.94384;
 const LAST_HOUR = 20;   // the forecast window ends at sunset-ish, the last useful hour to sail
-const FIRST_HOUR = 9;   // at night, tomorrow's window starts here
+const FIRST_HOUR = 9;   // each following day's window starts here
+const FORECAST_DAYS = 3;   // days after today included in the analysis
 
 const SYSTEM_PROMPT = `Sos un kiter local del spot La Bajada, en Claromecó (Argentina).
-Con los datos que te pasan, escribí un veredicto para los kiters: máximo 2 oraciones y 35 palabras, en español argentino coloquial, con voseo, como habla un kiter de la costa bonaerense.
+Con los datos que te pasan, escribí un veredicto para los kiters en español argentino coloquial, con voseo, como habla un kiter de la costa bonaerense.
 Usá palabras de acá: el viento "rota", "gira" o "se va al este", "entra", "se cae", "se plancha", "está arrachado", "da para 9m", "está para salir".
 No uses palabras de otros países: nada de "rolar", "chévere", "vale", "guay", "coger", "ahorita", "chido".
 
@@ -36,8 +37,8 @@ Cómo escribirlo:
 - Nunca escribas cifras de viento (ni nudos, ni kts, ni números de ráfagas): describí la situación con palabras ("flojo", "justo", "bueno", "fuerte", "pasado").
 - Si el viento es bueno (14 nudos o más) y se sostiene más de una hora para navegar, no menciones las ráfagas.
 
-Decí qué está pasando ahora, cómo viene la tendencia o el pronóstico del resto del día y, si es navegable, qué tamaño de kite conviene.
-Basate solo en las horas del pronóstico que te pasan: si en ninguna mejora, decí que no mejora en todo el día; nunca sugieras una hora de mejora que no esté en los datos. Respondé solo con el veredicto, sin saludos ni títulos.`;
+Formato: una línea para hoy (qué está pasando ahora y cómo sigue el día; si es navegable, qué tamaño de kite conviene) y después una línea corta por cada uno de los próximos 3 días, empezando con el nombre del día ("Martes: ..."). Si ya pasaron las 20 h, no escribas la línea de hoy. Máximo 80 palabras en total.
+Basate solo en las horas del pronóstico que te pasan: si en ninguna hora de hoy mejora, decí que hoy no mejora; nunca sugieras una hora de mejora que no esté en los datos. Respondé solo con el veredicto, sin saludos ni títulos.`;
 
 function degreesToCardinal(deg) {
     const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
@@ -57,17 +58,17 @@ async function getRecentHistory(db) {
     return readings.filter((_, i) => i % step === 0).map(r => `${hhmm(r.t.toMillis())} ${Number(r.v).toFixed(1)} kts`);
 }
 
-// Rest of today until LAST_HOUR; after that, tomorrow from FIRST_HOUR to LAST_HOUR (prefixed "mañana")
+// Rest of today until LAST_HOUR ("hoy"), then the next FORECAST_DAYS days from FIRST_HOUR to LAST_HOUR ("viernes 11")
 export function forecastWindow(hourly, now) {
     const today = now.toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
     const nowHour = Number(hhmm(now.getTime()).slice(0, 2));
-    const rows = hourly.time.map((t, i) => ({
-        day: t.slice(0, 10), hour: Number(t.slice(11, 13)),
-        text: `${t.slice(11, 16)} ${hourly.wind_speed_10m[i]} kts${hourly.wind_gusts_10m ? ` (ráfagas ${hourly.wind_gusts_10m[i]})` : ''} ${degreesToCardinal(hourly.wind_direction_10m[i])}`,
-    }));
-    const rest = rows.filter(r => r.day === today && r.hour >= nowHour && r.hour <= LAST_HOUR);
-    if (rest.length) return rest.map(r => r.text);
-    return rows.filter(r => r.day > today && r.hour >= FIRST_HOUR && r.hour <= LAST_HOUR).slice(0, LAST_HOUR - FIRST_HOUR + 1).map(r => `mañana ${r.text}`);
+    const days = [...new Set(hourly.time.map(t => t.slice(0, 10)))].filter(d => d > today).slice(0, FORECAST_DAYS);
+    const dayLabel = (day) => day === today ? 'hoy'
+        : new Date(`${day}T12:00:00Z`).toLocaleDateString('es-AR', { timeZone: 'UTC', weekday: 'long', day: 'numeric' }).replace(',', '');
+    return hourly.time.map((t, i) => ({ t, i, day: t.slice(0, 10), hour: Number(t.slice(11, 13)) }))
+        .filter(r => r.day === today ? r.hour >= nowHour && r.hour <= LAST_HOUR
+            : days.includes(r.day) && r.hour >= FIRST_HOUR && r.hour <= LAST_HOUR)
+        .map(({ t, i, day }) => `${dayLabel(day)} ${t.slice(11, 16)} ${hourly.wind_speed_10m[i]} kts${hourly.wind_gusts_10m ? ` (ráfagas ${hourly.wind_gusts_10m[i]})` : ''} ${degreesToCardinal(hourly.wind_direction_10m[i])}`);
 }
 
 // MET Norway timeseries (UTC, m/s) -> hourly rows in Argentina local time and knots
