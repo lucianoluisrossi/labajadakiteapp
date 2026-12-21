@@ -1609,7 +1609,7 @@ try {
         if (!kitebotCard || !authResolved) return;
         kitebotShown = true;
         const live = windTier === 'live' && currentUser;
-        kitebotCtaTitle.textContent = '¿Se sale hoy? Pedí el análisis del día';
+        kitebotCtaTitle.textContent = '¿Se navega hoy? Pedí el análisis del día';
         kitebotCtaSub.textContent = live ? 'Hoy y los próximos 3 días, con IA' : 'Exclusivo Kiter VIP · probalo';
         kitebotCtaIcon.textContent = live ? '✨' : '🔒';
         kitebotCta.disabled = false;
