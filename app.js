@@ -1590,37 +1590,58 @@ try {
             windTierBanner.classList.toggle('hidden', !text);
         }
         if (changed) renderHistoryForTier();
-        if (changed || !kitebotLoadedAt) loadKitebot();
+        if (changed || !kitebotShown) resetKitebot();
     }
 
-    // --- ANÁLISIS DEL DÍA: veredicto con IA (api/verdict.js), solo con viento en vivo ---
+    // --- ANÁLISIS DEL DÍA: veredicto con IA (api/verdict.js), a pedido del usuario y solo con viento en vivo ---
     const kitebotCard = document.getElementById('kitebot-card');
+    const kitebotCta = document.getElementById('kitebot-cta');
+    const kitebotCtaTitle = document.getElementById('kitebot-cta-title');
+    const kitebotCtaSub = document.getElementById('kitebot-cta-sub');
+    const kitebotCtaIcon = document.getElementById('kitebot-cta-icon');
+    const kitebotResult = document.getElementById('kitebot-result');
     const kitebotText = document.getElementById('kitebot-text');
     const kitebotMeta = document.getElementById('kitebot-meta');
-    let kitebotLoadedAt = 0;
+    let kitebotShown = false;
 
-    async function loadKitebot() {
+    // Back to the invitation button (on load and whenever live access changes)
+    function resetKitebot() {
         if (!kitebotCard || !authResolved) return;
-        kitebotLoadedAt = Date.now();
-        if (windTier !== 'live' || !currentUser) {
-            kitebotText.textContent = '🔒 El análisis del viento con IA es para Kiter VIP. Probalo →';
-            kitebotMeta.textContent = '';
-            kitebotCard.classList.remove('hidden');
-            return;
-        }
+        kitebotShown = true;
+        const live = windTier === 'live' && currentUser;
+        kitebotCtaTitle.textContent = '¿Se sale hoy? Pedí el análisis del día';
+        kitebotCtaSub.textContent = live ? 'Hoy y los próximos 3 días, con IA' : 'Exclusivo Kiter VIP · probalo';
+        kitebotCtaIcon.textContent = live ? '✨' : '🔒';
+        kitebotCta.disabled = false;
+        kitebotCta.classList.add('kb-glow');
+        kitebotCta.classList.remove('hidden', 'opacity-80');
+        kitebotResult.classList.add('hidden');
+        kitebotCard.classList.remove('hidden');
+    }
+
+    async function requestKitebot() {
+        if (windTier !== 'live' || !currentUser) { openLiveUpsell(); return; }
+        kitebotCta.disabled = true;
+        kitebotCta.classList.remove('kb-glow');
+        kitebotCta.classList.add('opacity-80');
+        kitebotCtaTitle.textContent = 'Analizando el viento…';
+        kitebotCtaSub.textContent = 'Un toque, ya casi';
+        kitebotCtaIcon.textContent = '⏳';
         try {
             const r = await authFetch('/api/verdict');
-            if (!r.ok) { kitebotCard.classList.add('hidden'); return; }
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
             const { text, generated_at } = await r.json();
             kitebotText.textContent = text;
             kitebotMeta.textContent = `Actualizado ${new Date(generated_at).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })} · generado con IA, puede equivocarse · pronóstico: MET Norway`;
-            kitebotCard.classList.remove('hidden');
+            kitebotCta.classList.add('hidden');
+            kitebotResult.classList.remove('hidden');
         } catch (e) {
-            kitebotCard.classList.add('hidden');
+            console.warn('Análisis del día no disponible', e.message);
+            resetKitebot();
+            kitebotCtaSub.textContent = 'No se pudo generar ahora. Probá de nuevo en un rato';
         }
     }
-    kitebotCard?.addEventListener('click', () => { if (windTier !== 'live') openLiveUpsell(); });
-    setInterval(() => { if (document.visibilityState === 'visible') loadKitebot(); }, 15 * 60000);
+    kitebotCta?.addEventListener('click', requestKitebot);
     // Invitación al vivo: sin sesión pide login; con sesión abre el modal VIP
     function openLiveUpsell() {
         if (!currentUser?.email) {
