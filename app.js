@@ -637,7 +637,9 @@ try {
         lastPromoWind = windSpeed;
         if (!promoCard) return;
         const hasPromo = !!(promoData && promoData.activa && promoData.titulo);
-        const sailable = windSpeed !== null && windSpeed >= PROMO_MIN_KTS && windSpeed <= PROMO_MAX_KTS;
+        // Vercel previews (*.vercel.app) ignore the wind so the promo can be tested any day
+        const isPreview = location.hostname.endsWith('.vercel.app');
+        const sailable = isPreview || (windSpeed !== null && windSpeed >= PROMO_MIN_KTS && windSpeed <= PROMO_MAX_KTS);
         document.getElementById('promo-parador-titulo').textContent = promoData?.titulo || 'Sin promo cargada';
         document.getElementById('promo-parador-texto').textContent = promoData?.texto || '';
         document.getElementById('promo-parador-edit-btn').classList.toggle('hidden', !canEditPromo);
