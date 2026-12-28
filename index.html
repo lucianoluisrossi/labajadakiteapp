@@ -1403,6 +1403,55 @@
             if (btn) btn.remove();
         });
 
+        // iOS: no beforeinstallprompt, so show manual "Add to Home Screen" instructions
+        (function iosInstallHint() {
+            const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            const isStandalone = navigator.standalone === true ||
+                window.matchMedia('(display-mode: standalone)').matches;
+            const DISMISS_KEY = 'iosInstallHintDismissedAt';
+            const DISMISS_MS = 14 * 24 * 60 * 60 * 1000;
+            const dismissedAt = Number(localStorage.getItem(DISMISS_KEY) || 0);
+
+            if (!isIOSDevice || isStandalone || Date.now() - dismissedAt < DISMISS_MS) return;
+
+            setTimeout(() => {
+                const hint = document.createElement('div');
+                hint.id = 'ios-install-hint';
+                hint.setAttribute('role', 'dialog');
+                hint.setAttribute('aria-label', 'Instalar la app');
+                hint.style.cssText = `
+                    position: fixed;
+                    bottom: 80px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    z-index: 35;
+                    width: calc(100% - 32px);
+                    max-width: 380px;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+                    color: white;
+                    padding: 12px 14px;
+                    border-radius: 16px;
+                    font-size: 14px;
+                    line-height: 1.35;
+                    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+                `;
+                const shareIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:-3px" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+                hint.innerHTML = `
+                    <span style="flex:1"><strong>Instalá la app:</strong> tocá ${shareIcon} <strong>Compartir</strong> y después <strong>Agregar a inicio</strong>.</span>
+                    <button type="button" aria-label="Cerrar" style="background:rgba(255,255,255,0.2);border:none;color:white;width:28px;height:28px;border-radius:50%;font-size:16px;line-height:1;cursor:pointer;flex-shrink:0">✕</button>
+                `;
+                hint.querySelector('button').onclick = () => {
+                    localStorage.setItem(DISMISS_KEY, String(Date.now()));
+                    hint.remove();
+                };
+                document.body.appendChild(hint);
+            }, 3000);
+        })();
+
         // Registrar Service Worker
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
