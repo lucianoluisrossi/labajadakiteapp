@@ -262,6 +262,15 @@
                 <!-- Sin viento: sugerencia de clasificados -->
                 <button id="flojo-classifieds-hint" type="button" class="hidden w-full -mt-1 mb-3 py-1.5 px-3 rounded-xl text-xs font-bold text-orange-800 bg-orange-50 border border-orange-200">🏷️ ¿Sin viento hoy? Mirá equipos en venta →</button>
 
+                <!-- PROMO DEL PARADOR: visible solo con viento navegable (14–30 kts) -->
+                <div id="promo-parador-card" class="hidden -mt-1 mb-3 p-3 rounded-xl border border-amber-300 bg-amber-50 relative">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">🍔 Promo del Parador La Bajada</p>
+                    <p id="promo-parador-titulo" class="text-sm font-extrabold text-gray-900"></p>
+                    <p id="promo-parador-texto" class="text-xs text-gray-700 whitespace-pre-line mt-0.5"></p>
+                    <p id="promo-parador-preview-note" class="hidden text-[10px] text-amber-800 mt-2 italic"></p>
+                    <button id="promo-parador-edit-btn" type="button" class="hidden absolute top-2 right-2 text-xs font-bold px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-800">✏️ Editar</button>
+                </div>
+
                 <!-- 2. INSTRUMENTOS DE VIENTO -->
                 <div id="unified-wind-data-card" class="p-4 rounded-xl border border-gray-200 transition-colors duration-300 bg-white/40">
                     <div class="flex flex-row items-center justify-between">
@@ -361,6 +370,23 @@
                         Notificar a suscriptores de WhatsApp
                     </label>
                     <button id="novedad-save-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl transition-all active:scale-95 text-sm">Publicar</button>
+                </div>
+            </div>
+
+            <div id="promo-modal" class="hidden fixed inset-0 z-[200] bg-black/60 flex items-end sm:items-center justify-center p-4">
+                <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-5 relative">
+                    <button id="promo-modal-close" class="absolute top-3 right-4 text-gray-400 hover:text-gray-700 text-2xl font-bold leading-none">&times;</button>
+                    <h3 class="text-base font-extrabold text-gray-800 mb-1">Promo del parador</h3>
+                    <p class="text-xs text-gray-500 mb-4">Se muestra en el inicio solo cuando hay viento navegable (14–30 kts).</p>
+                    <input id="promo-titulo" type="text" placeholder="Ej: Hamburguesa completa + bebida $9000" maxlength="80"
+                        class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm mb-3 focus:outline-none focus:border-amber-400 text-gray-900 bg-white placeholder-gray-400">
+                    <textarea id="promo-texto" rows="3" placeholder="Detalle (opcional)" maxlength="200"
+                        class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm mb-3 resize-none focus:outline-none focus:border-amber-400 text-gray-900 bg-white placeholder-gray-400"></textarea>
+                    <label class="flex items-center gap-2 text-xs text-gray-600 mb-4 cursor-pointer select-none">
+                        <input type="checkbox" id="promo-activa" class="w-4 h-4 rounded accent-amber-500">
+                        Promo activa
+                    </label>
+                    <button id="promo-save-btn" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl transition-all active:scale-95 text-sm">Guardar</button>
                 </div>
             </div>
 

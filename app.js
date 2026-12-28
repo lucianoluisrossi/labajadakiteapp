@@ -622,11 +622,70 @@ try {
     const novedadEditId     = document.getElementById('novedad-edit-id');
     const novedadSaveBtn    = document.getElementById('novedad-save-btn');
 
+    // --- PROMO DEL PARADOR ---
+    // Visible to everyone only with sailable wind (14–30 kts, same range as the alerts).
+    // Users with role "admin" or "parador" always see it (with a note) so they can edit it.
+    const PROMO_MIN_KTS = 14;
+    const PROMO_MAX_KTS = 30;
+    let canEditPromo = false;
+    let promoData = null;
+    let lastPromoWind = null;
+    const promoCard = document.getElementById('promo-parador-card');
+    const promoModal = document.getElementById('promo-modal');
+
+    function updatePromoParador(windSpeed) {
+        lastPromoWind = windSpeed;
+        if (!promoCard) return;
+        const hasPromo = !!(promoData && promoData.activa && promoData.titulo);
+        const sailable = windSpeed !== null && windSpeed >= PROMO_MIN_KTS && windSpeed <= PROMO_MAX_KTS;
+        document.getElementById('promo-parador-titulo').textContent = promoData?.titulo || 'Sin promo cargada';
+        document.getElementById('promo-parador-texto').textContent = promoData?.texto || '';
+        document.getElementById('promo-parador-edit-btn').classList.toggle('hidden', !canEditPromo);
+        const note = document.getElementById('promo-parador-preview-note');
+        const publicVisible = hasPromo && sailable;
+        note.classList.toggle('hidden', !canEditPromo || publicVisible);
+        note.textContent = !hasPromo
+            ? 'Vista previa: la promo está inactiva o vacía, nadie más la ve.'
+            : `Vista previa: el resto la ve solo con viento entre ${PROMO_MIN_KTS} y ${PROMO_MAX_KTS} kts.`;
+        promoCard.classList.toggle('hidden', !(publicVisible || canEditPromo));
+    }
+
+    onSnapshot(doc(db, 'promos', 'parador'), (snap) => {
+        promoData = snap.exists() ? snap.data() : null;
+        updatePromoParador(lastPromoWind);
+    }, (e) => console.warn('Error leyendo promo parador:', e));
+
+    document.getElementById('promo-parador-edit-btn')?.addEventListener('click', () => {
+        document.getElementById('promo-titulo').value = promoData?.titulo || '';
+        document.getElementById('promo-texto').value = promoData?.texto || '';
+        document.getElementById('promo-activa').checked = promoData ? !!promoData.activa : true;
+        promoModal.classList.remove('hidden');
+    });
+    document.getElementById('promo-modal-close')?.addEventListener('click', () => promoModal.classList.add('hidden'));
+    document.getElementById('promo-save-btn')?.addEventListener('click', async () => {
+        const titulo = document.getElementById('promo-titulo').value.trim();
+        if (!titulo) { alert('Escribí un título para la promo.'); return; }
+        try {
+            await setDoc(doc(db, 'promos', 'parador'), {
+                titulo,
+                texto: document.getElementById('promo-texto').value.trim(),
+                activa: document.getElementById('promo-activa').checked,
+                actualizadoPor: auth.currentUser?.uid || null,
+                actualizadoEn: serverTimestamp()
+            });
+            promoModal.classList.add('hidden');
+        } catch (e) {
+            console.error('Error guardando promo:', e);
+            alert('No se pudo guardar la promo.');
+        }
+    });
+
     async function updateNovedadesAdminUI(user) {
         canEditNovedades = false;
+        canEditPromo = false;
         if (novedadAddBtn) { novedadAddBtn.classList.add('hidden'); novedadAddBtn.classList.remove('flex'); }
         if (topbarAdminBtn) topbarAdminBtn.classList.add('hidden');
-        if (!user) return;
+        if (!user) { updatePromoParador(lastPromoWind); return; }
         try {
             const snap = await getDoc(doc(db, 'usuarios', user.uid));
             const role = snap.exists() ? snap.data().role : null;
@@ -636,6 +695,8 @@ try {
             } else if (role === 'editor') {
                 canEditNovedades = true;
             }
+            canEditPromo = role === 'admin' || role === 'parador';
+            updatePromoParador(lastPromoWind);
             if (canEditNovedades) {
                 if (novedadesSection) novedadesSection.classList.remove('hidden');
                 if (novedadAddBtn) { novedadAddBtn.classList.remove('hidden'); novedadAddBtn.classList.add('flex'); }
@@ -1699,7 +1760,8 @@ try {
                 // Sin viento: invitar a mirar clasificados (si hay alguno disponible)
                 document.getElementById('flojo-classifieds-hint')?.classList.toggle('hidden',
                     !(verdictText.startsWith('FLOJO') && allClassifieds.some(c => (c.status || 'disponible') !== 'vendido')));
-                
+                updatePromoParador(windSpeedValue);
+
                 if (windArrowEl && windDirDegrees !== null) {
                     windArrowEl.dataset.degrees = windDirDegrees;
                     windArrowEl.style.transform = `rotate(${getWindArrowRotation(windDirDegrees)}deg)`;
@@ -1747,6 +1809,7 @@ try {
                 // Data vacío o inválido - estación sin conexión
                 console.warn('Estación sin datos - posible desconexión');
                 showSkeletons(false);
+                updatePromoParador(null);
                 
                 // Mostrar banner de advertencia inmediatamente
                 if (connectionWarning) {
