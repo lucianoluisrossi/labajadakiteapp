@@ -262,19 +262,6 @@
                 <!-- Sin viento: sugerencia de clasificados -->
                 <button id="flojo-classifieds-hint" type="button" class="hidden w-full -mt-1 mb-3 py-1.5 px-3 rounded-xl text-xs font-bold text-orange-800 bg-orange-50 border border-orange-200">🏷️ ¿Sin viento hoy? Mirá equipos en venta →</button>
 
-                <!-- PROMO DEL PARADOR: visible solo con viento navegable (14–30 kts) -->
-                <div id="promo-parador-card" class="hidden -mt-1 mb-3 p-3 rounded-xl border border-amber-300 bg-amber-50 relative">
-                    <div class="flex items-center gap-3">
-                        <img src="/logo-parador.png" alt="Parador La Bajada" width="56" height="56" class="w-14 h-14 shrink-0 rounded-full bg-white object-contain p-1 border border-amber-200">
-                        <div class="min-w-0">
-                            <p class="text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">🍔 Promo del Parador La Bajada</p>
-                            <p id="promo-parador-titulo" class="text-sm font-extrabold text-gray-900"></p>
-                            <p id="promo-parador-texto" class="text-xs text-gray-700 whitespace-pre-line mt-0.5"></p>
-                        </div>
-                    </div>
-                    <p id="promo-parador-preview-note" class="hidden text-[10px] text-amber-800 mt-2 italic"></p>
-                    <button id="promo-parador-edit-btn" type="button" class="hidden absolute top-2 right-2 text-xs font-bold px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-800">✏️ Editar</button>
-                </div>
 
                 <!-- 2. INSTRUMENTOS DE VIENTO -->
                 <div id="unified-wind-data-card" class="p-4 rounded-xl border border-gray-200 transition-colors duration-300 bg-white/40">
@@ -335,6 +322,21 @@
 
 
                 <div id="error-message" class="hidden mt-4 p-4 bg-red-600 text-white rounded-xl text-center">Error al cargar los datos del clima.</div>
+            </div>
+
+            <!-- PROMO DEL PARADOR: visible solo con viento navegable (14–30 kts) -->
+            <div id="promo-parador-card" class="hidden mt-4 p-3 rounded-xl border border-amber-300 bg-amber-50 relative">
+                <div class="flex items-center gap-3">
+                    <img src="/logo-parador.png" alt="Parador La Bajada" width="56" height="56" class="w-14 h-14 shrink-0 rounded-full bg-white object-contain p-1 border border-amber-200">
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold text-amber-700 mb-1 pr-16">🍔 Promo del parador, hacé tu pedido y te lo llevamos</p>
+                        <p id="promo-parador-titulo" class="text-sm font-extrabold text-gray-900"></p>
+                        <p id="promo-parador-texto" class="text-xs text-gray-700 whitespace-pre-line mt-0.5"></p>
+                        <a href="https://wa.me/5492983523753?text=Hola%2C%20quiero%20hacer%20un%20pedido%20de%20la%20promo" target="_blank" rel="noopener" class="inline-flex items-center gap-1 mt-2 px-3 py-1 rounded-full bg-green-500 hover:bg-green-600 text-white text-xs font-bold">💬 Pedir por WhatsApp · 2983 52-3753</a>
+                    </div>
+                </div>
+                <p id="promo-parador-preview-note" class="hidden text-[10px] text-amber-800 mt-2 italic"></p>
+                <button id="promo-parador-edit-btn" type="button" class="hidden absolute top-2 right-2 text-xs font-bold px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-800">✏️ Editar</button>
             </div>
 
             <!-- HISTORIAL DE VIENTO -->
