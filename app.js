@@ -851,34 +851,7 @@ try {
     const clasificadosBadge = document.getElementById('clasificados-badge');
     const clasificadosMenuBadge = document.getElementById('clasificados-menu-badge');
 
-    // --- LÓGICA DE INSTALACIÓN PWA ---
-    let deferredPrompt;
-    window.addEventListener('beforeinstallprompt', (e) => {
-        // Prevenir que Chrome 76+ muestre el prompt automáticamente
-        e.preventDefault();
-        // Guardar el evento para dispararlo más tarde
-        deferredPrompt = e;
-        
-        // Opcional: Mostrar un botón o mensaje propio de "Instalar App"
-        console.log("PWA lista para ser instalada");
-        
-        // Intentar disparar el prompt automáticamente después de 3 segundos de navegación
-        setTimeout(() => {
-            if (deferredPrompt) {
-                deferredPrompt.prompt();
-                deferredPrompt.userChoice.then((choiceResult) => {
-                    if (choiceResult.outcome === 'accepted') {
-                        console.log('Usuario aceptó la instalación');
-                    }
-                    deferredPrompt = null;
-                });
-            }
-        }, 3000);
-    });
-
-    window.addEventListener('appinstalled', (e) => {
-        console.log('PWA instalada correctamente');
-    });
+    // PWA install (button + iOS hint) lives in the inline script at the end of index.html
 
     // Vistas navegables y su dirección (#hash) para que el botón "atrás" del celular vuelva a la pestaña anterior
     const VIEWS = {
