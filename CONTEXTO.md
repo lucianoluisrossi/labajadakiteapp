@@ -129,6 +129,7 @@
 - Soporta tipos `textMessage` y `extendedTextMessage`
 - Soporta payload anidado (`messageData.*`) y plano (`body.*`)
 - Ignora mensajes de grupos (`chatId.endsWith('@g.us')`)
+- **Baja automática** (`outgoingMessageStatus`): si un envío vuelve `noAccount` o `failed` con descripción de bloqueo/privacidad, pone `active: false` + `deactivatedReason` (`noAccount`|`blocked`). Solo suscriptores existentes `@c.us`; otros `failed` (pasajeros) se ignoran
 - Guarda en colección `greenapi_subscribers` con `chatId`, `name`, `active`, `subscribedAt`
 
 ### `/api/vip-status.js`

@@ -21,10 +21,41 @@ async function sendReply(chatId, message) {
     });
 }
 
+// Status of a message we sent. Green API always delivers `failed` and `noAccount`.
+// Deactivate the subscriber only when the failure is permanent: they blocked us / closed privacy,
+// or the number has no WhatsApp. Other `failed` (transient) are left alone.
+const BLOCKED_RE = /blocked|privacy/i;
+
+async function handleOutgoingStatus(body, res) {
+    const { chatId = '', status, description = '' } = body;
+    const reason = status === 'noAccount' ? 'noAccount'
+        : status === 'failed' && BLOCKED_RE.test(description) ? 'blocked'
+        : null;
+    if (!reason || !chatId.endsWith('@c.us')) return res.status(200).json({ ok: true });
+
+    const db = initFirebase();
+    if (!db) return res.status(500).json({ error: 'Firebase no disponible' });
+
+    // Only existing subscribers: fixed contacts and groups have no doc and must not get one
+    const ref = db.collection(COLLECTION).doc(chatId);
+    const snap = await ref.get();
+    if (!snap.exists || snap.data().active === false) return res.status(200).json({ ok: true });
+
+    await ref.set({
+        active: false,
+        deactivatedReason: reason,
+        deactivatedAt: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+    console.log('Green API: suscriptor dado de baja', chatId, reason, description);
+    return res.status(200).json({ ok: true, action: 'deactivated', reason });
+}
+
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).end();
 
     const body = req.body;
+
+    if (body?.typeWebhook === 'outgoingMessageStatus') return handleOutgoingStatus(body, res);
 
     // Solo procesar mensajes entrantes de texto
     if (body?.typeWebhook !== 'incomingMessageReceived') return res.status(200).json({ ok: true });

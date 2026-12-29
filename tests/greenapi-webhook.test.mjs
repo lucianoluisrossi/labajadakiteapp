@@ -6,7 +6,10 @@ import assert from 'node:assert/strict';
 const store = new Map();
 const fakeDb = {
     collection: (col) => ({
-        doc: (id) => ({ set: async (d) => { store.set(`${col}/${id}`, { ...(store.get(`${col}/${id}`) || {}), ...d }); } }),
+        doc: (id) => ({
+            get: async () => ({ exists: store.has(`${col}/${id}`), data: () => store.get(`${col}/${id}`) }),
+            set: async (d) => { store.set(`${col}/${id}`, { ...(store.get(`${col}/${id}`) || {}), ...d }); },
+        }),
     }),
 };
 
@@ -58,4 +61,48 @@ test('la bienvenida anuncia el umbral real de 16 kts', async () => {
 test('mensaje no reconocido responde con la ayuda', async () => {
     const r = await send('cuanto viento hay');
     assert.equal(r.body.action, 'unknown');
+});
+
+// --- Estado de mensajes salientes: baja automática de quien bloqueó o no tiene WhatsApp ---
+async function status(status, { chatId = '549111@c.us', description } = {}) {
+    const out = {};
+    const res = { status: (code) => { out.code = code; return { json: (b) => { out.body = b; }, end: () => {} }; } };
+    await handler({ method: 'POST', body: { typeWebhook: 'outgoingMessageStatus', chatId, status, description, idMessage: 'M1' } }, res);
+    return out;
+}
+
+test('failed por bloqueo o privacidad: da de baja al suscriptor', async () => {
+    store.set('greenapi_subscribers/549111@c.us', { chatId: '549111@c.us', active: true });
+    const r = await status('failed', { description: 'Chat participant has blocked you or turned on privacy settings' });
+    assert.equal(r.body.action, 'deactivated');
+    const sub = store.get('greenapi_subscribers/549111@c.us');
+    assert.equal(sub.active, false);
+    assert.equal(sub.deactivatedReason, 'blocked');
+    assert.equal(replies.length, 0);
+});
+
+test('noAccount: da de baja (el número no tiene WhatsApp)', async () => {
+    store.set('greenapi_subscribers/549111@c.us', { chatId: '549111@c.us', active: true });
+    await status('noAccount');
+    assert.equal(store.get('greenapi_subscribers/549111@c.us').active, false);
+    assert.equal(store.get('greenapi_subscribers/549111@c.us').deactivatedReason, 'noAccount');
+});
+
+test('failed por otro motivo (error pasajero): no da de baja', async () => {
+    store.set('greenapi_subscribers/549111@c.us', { chatId: '549111@c.us', active: true });
+    const r = await status('failed', { description: 'Network error' });
+    assert.equal(store.get('greenapi_subscribers/549111@c.us').active, true);
+    assert.notEqual(r.body.action, 'deactivated');
+});
+
+test('sent/delivered/read: no hace nada', async () => {
+    store.set('greenapi_subscribers/549111@c.us', { chatId: '549111@c.us', active: true });
+    for (const s of ['sent', 'delivered', 'read']) await status(s);
+    assert.equal(store.get('greenapi_subscribers/549111@c.us').active, true);
+});
+
+test('no crea documentos para números que no son suscriptores (contactos fijos, grupos)', async () => {
+    await status('failed', { description: 'Chat participant has blocked you or turned on privacy settings' });
+    await status('noAccount', { chatId: 'grupo@g.us' });
+    assert.equal(store.size, 0);
 });
