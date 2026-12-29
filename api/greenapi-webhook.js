@@ -6,8 +6,8 @@
 import { initFirebase } from './_firebase.js';
 import admin from 'firebase-admin';
 
-const SUBSCRIBE_TEXT   = 'suscribirme a alertas';
-const UNSUBSCRIBE_TEXT = 'stop';
+const SUBSCRIBE_WORDS   = ['hola', 'quiero', 'start', 'suscribirme a alertas'];
+const UNSUBSCRIBE_WORDS = ['stop', 'chau', 'salir'];
 const COLLECTION           = 'greenapi_subscribers';
 
 async function sendReply(chatId, message) {
@@ -42,7 +42,7 @@ export default async function handler(req, res) {
         body?.extendedTextMessage?.text ||
         body?.textMessage ||
         ''
-    ).trim().toLowerCase();
+    ).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
 
     // Ignorar mensajes de grupos (terminan en @g.us)
     if (chatId.endsWith('@g.us')) return res.status(200).json({ ok: true });
@@ -52,7 +52,7 @@ export default async function handler(req, res) {
     const db = initFirebase();
     if (!db) return res.status(500).json({ error: 'Firebase no disponible' });
 
-    if (text === SUBSCRIBE_TEXT) {
+    if (SUBSCRIBE_WORDS.includes(text)) {
         await db.collection(COLLECTION).doc(chatId).set({
             chatId, name, active: true,
             subscribedAt: admin.firestore.FieldValue.serverTimestamp()
@@ -61,14 +61,14 @@ export default async function handler(req, res) {
         await sendReply(chatId,
 `🪁 ¡Bienvenido a La Bajada Wind Alert, ${name}!
 
-Te avisaremos cuando el viento supere 14 kts en condiciones ideales (9 a 19hs) 🌊
+Te avisaremos cuando el viento promedie 16 kts o más en condiciones ideales (9 a 19hs) 🌊
 
 Para dejar de recibir alertas mandá *STOP*.`
         );
         return res.status(200).json({ ok: true, action: 'subscribed' });
     }
 
-    if (text === UNSUBSCRIBE_TEXT) {
+    if (UNSUBSCRIBE_WORDS.includes(text)) {
         await db.collection(COLLECTION).doc(chatId).set({
             active: false,
             unsubscribedAt: admin.firestore.FieldValue.serverTimestamp()
