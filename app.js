@@ -2993,10 +2993,12 @@ try {
         if (whatsappList) {
             whatsappList.innerHTML = '<p class="text-xs text-gray-400">Cargando...</p>';
             try {
-                const snap = await getDocs(query(collection(db, 'greenapi_subscribers'), where('active', '==', true), orderBy('subscribedAt', 'desc')));
+                // Sin orderBy: where + orderBy en campos distintos exige índice compuesto; se ordena en el cliente
+                const snap = await getDocs(query(collection(db, 'greenapi_subscribers'), where('active', '==', true)));
+                const docs = snap.docs.sort((a, b) => (b.data().subscribedAt?.toMillis?.() || 0) - (a.data().subscribedAt?.toMillis?.() || 0));
                 if (snap.empty) { whatsappList.innerHTML = '<p class="text-xs text-gray-400">Sin suscriptores.</p>'; }
                 else {
-                    whatsappList.innerHTML = snap.docs.map(d => {
+                    whatsappList.innerHTML = docs.map(d => {
                         const data = d.data();
                         const nombre = data.name || data.senderName || '—';
                         const fecha = data.subscribedAt?.toDate ? data.subscribedAt.toDate().toLocaleDateString('es-AR') : '';
@@ -3016,7 +3018,7 @@ try {
                         </div>`;
                     }).join('');
                 }
-            } catch(e) { whatsappList.innerHTML = '<p class="text-xs text-red-400">Error.</p>'; }
+            } catch(e) { console.error('Error cargando suscriptores WhatsApp:', e); whatsappList.innerHTML = '<p class="text-xs text-red-400">Error.</p>'; }
         }
     }
 
