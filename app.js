@@ -559,10 +559,10 @@ try {
     }
 
     // Repeticiones del modal VIP para quien no tiene viento en vivo:
-    // al volver a la app si pasaron 30 min, y mientras se usa cada 10 min
+    // al volver a la app si pasaron 30 min, y mientras se usa cada 1 min
     let vipModalLastShown = 0;
     const VIP_MODAL_ON_RETURN_MS = 30 * 60000;
-    const VIP_MODAL_WHILE_USING_MS = 10 * 60000;
+    const VIP_MODAL_WHILE_USING_MS = 1 * 60000;
 
     function anyOverlayOpen() {
         return [...document.querySelectorAll('.fixed.inset-0')]

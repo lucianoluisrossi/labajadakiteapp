@@ -158,7 +158,7 @@
 
 ### `/api/data.js`
 - `GET /api/data` — público, datos Ecowitt cacheados **15 min** en el CDN de Vercel (`s-maxage=900`)
-- `GET /api/data?live=1` + `Authorization: Bearer <Firebase ID token>` — dato en vivo para VIP (email de login o `mp_email`) o cuenta en **prueba de 7 días**. 401 sin token, 403 sin acceso (devuelve `access.trial_ends`)
+- `GET /api/data?live=1` + `Authorization: Bearer <Firebase ID token>` — dato en vivo para VIP (email de login o `mp_email`) o cuenta en **prueba de 3 días**. 401 sin token, 403 sin acceso (devuelve `access.trial_ends`)
 - Prueba: desde la creación de la cuenta; cuentas previas desde el 2026-10-07. Cuentas anónimas no tienen vivo
 - Acceso cacheado 5 min en memoria por uid
 - Ojo: las claves Ecowitt están hardcodeadas en este archivo y el sitio sirve el código fuente de `api/*.js` (pendiente de seguridad)

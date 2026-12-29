@@ -15,7 +15,7 @@ const FULL_API_URL = `${ECOWITT_URL}?application_key=515398061FDA504607F03299963
 // /api/data          → público, cacheado 15 min en el CDN de Vercel (usuarios gratis)
 // /api/data?live=1   → requiere ID token de Firebase de un VIP o de una cuenta en prueba
 const FREE_CACHE_SECONDS = 15 * 60;
-const TRIAL_DAYS = 7;
+const TRIAL_DAYS = 3;
 // Cuentas creadas antes del lanzamiento cuentan la prueba desde esta fecha
 const TRIAL_LAUNCH_MS = Date.parse('2026-10-07T00:00:00-03:00');
 const ACCESS_CACHE_MS = 5 * 60 * 1000;

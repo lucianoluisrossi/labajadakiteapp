@@ -90,6 +90,13 @@ test('cuenta nueva (2 días): prueba VIP con vivo y fecha de fin', async () => {
     assert.ok(Date.parse(r.body.access.trial_ends) > Date.now());
 });
 
+test('cuenta de 4 días: la prueba de 3 días ya venció', async () => {
+    const { token } = account({ createdDaysAgo: 4 });
+    const r = await call({ live: true, token });
+    assert.equal(r.code, 403);
+    assert.equal(r.body.access.reason, 'none');
+});
+
 test('cuenta con prueba vencida: 403 con trial_ends para el mensaje del modal', async () => {
     const { token } = account({ createdDaysAgo: 400 });
     const r = await call({ live: true, token });
