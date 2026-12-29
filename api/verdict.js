@@ -15,8 +15,8 @@ const VERDICT_DOC = ['app_config', 'kitebot_verdict'];
 // La Bajada, Claromecó
 // MET Norway (api.met.no): free, CC BY 4.0, commercial use allowed with credit; requires an identifying User-Agent.
 // Outside the Nordic countries it has no gusts.
-const FORECAST_URL = 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=-38.86&lon=-60.07';
-const FORECAST_HEADERS = { 'User-Agent': 'labajadakite.app wind-verdict' };
+export const FORECAST_URL = 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=-38.86&lon=-60.07';
+export const FORECAST_HEADERS = { 'User-Agent': 'labajadakite.app wind-verdict' };
 const AR_OFFSET_MS = 3 * 3600000;   // Argentina is UTC-3 all year (no DST)
 const MS_TO_KTS = 1.94384;
 const LAST_HOUR = 20;   // the forecast window ends at sunset-ish, the last useful hour to sail

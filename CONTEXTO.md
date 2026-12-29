@@ -115,10 +115,16 @@
 - `?test=true` bypasea todas las condiciones y **envía a todos** (canal, grupos, suscriptores). Sin `ALERT_API_KEY` es público
 - Mensaje EPICOOO si dirección es E o ESE
 
+### `/api/tomorrow-alert.js`
+- Cron `0 23 * * *` (20:00 AR): aviso "Mañana pinta bueno" solo por WhatsApp (mismos destinos que la alerta)
+- Pronóstico MET Norway de mañana 9-20 hs: manda si hay ≥2 horas con ≥16 kts y dirección favorable
+- Es un adelanto (rango de kts, dirección, horario); el análisis completo queda en la app para VIP
+- 1 aviso por día de pronóstico (doc `telegram_alerts/tomorrow_alert`, campo `day`). `?dry=1` devuelve el mensaje sin enviar
+
 ### `/api/greenapi-webhook.js`
 - Recibe mensajes entrantes de WhatsApp via Green API
-- **Suscripción**: solo texto exacto `suscribirme a alertas` (case-insensitive)
-- **Desuscripción**: solo texto exacto `stop` (case-insensitive)
+- **Suscripción**: `hola`, `quiero`, `start` o `suscribirme a alertas` (ignora mayúsculas, signos y espacios)
+- **Desuscripción**: `stop`, `chau` o `salir`
 - Soporta tipos `textMessage` y `extendedTextMessage`
 - Soporta payload anidado (`messageData.*`) y plano (`body.*`)
 - Ignora mensajes de grupos (`chatId.endsWith('@g.us')`)

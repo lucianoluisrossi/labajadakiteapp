@@ -9,9 +9,9 @@ import { requireRole } from './_auth.js';
 const TELEGRAM_API = 'https://api.telegram.org/bot';
 
 // --- Configuración del spot ---
-const WIND_THRESHOLD    = 16;                        // kts mínimos
+export const WIND_THRESHOLD = 16;                       // kts mínimos
 const WIND_DANGER       = 31;                        // kts — por encima: alerta viento muy fuerte
-const GOOD_DIRECTIONS   = ['ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO']; // favorables La Bajada (excluye N, NE, NO, NNE, NNO)
+export const GOOD_DIRECTIONS = ['ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO']; // favorables La Bajada (excluye N, NE, NO, NNE, NNO)
 const CONSISTENCY_MS    = 30 * 60 * 1000;            // ventana consistencia: 30 min
 const MIN_READINGS      = 3;                         // mínimo de lecturas en esa ventana
 const ALERT_INTERVAL_MS = 3 * 60 * 60 * 1000;       // anti-spam: 1 alerta cada 3hs
@@ -19,7 +19,7 @@ const HOUR_START        = 9;                         // horario alerta inicio (h
 const HOUR_END          = 19;                        // horario alerta fin
 
 // --- Helpers ---
-function degreesToCardinal(deg) {
+export function degreesToCardinal(deg) {
     const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
     return dirs[Math.round(deg / 22.5) % 16];
 }
@@ -84,7 +84,7 @@ async function sendViaGreenAPI(chatId, text, imageUrl = null) {
     return greenApiPost('sendMessage', { chatId, message: text });
 }
 
-async function sendToGreenAPITargets(db, text, imageUrl = null) {
+export async function sendToGreenAPITargets(db, text, imageUrl = null) {
     const results = [];
 
     // Grupo(s): GREENAPI_GROUP_ID separados por coma
