@@ -120,6 +120,7 @@
 - Pronóstico MET Norway de mañana 9-20 hs: manda si hay ≥2 horas con ≥16 kts y dirección favorable
 - Es un adelanto (rango de kts, dirección, horario); el análisis completo queda en la app para VIP
 - 1 aviso por día de pronóstico (doc `telegram_alerts/tomorrow_alert`, campo `day`). `?dry=1` devuelve el mensaje sin enviar
+- `?to=<nro>` (solo sesión admin): manda una copia `[PRUEBA]` solo a ese número, sin marcar el día. Botón "Probar aviso" en panel admin → Alertas
 
 ### `/api/greenapi-webhook.js`
 - Recibe mensajes entrantes de WhatsApp via Green API

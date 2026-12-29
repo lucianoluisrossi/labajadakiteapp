@@ -15,7 +15,11 @@ const fakeDb = {
 };
 
 mock.module(new URL('../api/_firebase.js', import.meta.url).href, { namedExports: { initFirebase: () => fakeDb } });
-mock.module('firebase-admin', { defaultExport: { firestore: { Timestamp: { fromMillis: (ms) => ms }, FieldValue: { serverTimestamp: () => 'TS' } } } });
+mock.module('firebase-admin', { defaultExport: {
+    firestore: { Timestamp: { fromMillis: (ms) => ms }, FieldValue: { serverTimestamp: () => 'TS' } },
+    // ID tokens válidos: 'tok-<uid>'
+    auth: () => ({ verifyIdToken: async (t) => { if (!t.startsWith('tok-')) throw new Error('bad'); return { uid: t.slice(4) }; } }),
+} });
 
 Object.assign(process.env, { GREENAPI_INSTANCE_ID: '1', GREENAPI_TOKEN: 't', GREENAPI_GROUP_ID: 'grupo@g.us', CRON_SECRET: 'sec' });
 
@@ -75,7 +79,42 @@ async function run({ query = {}, auth = 'Bearer sec' } = {}) {
     return out;
 }
 
-beforeEach(() => { sent = []; store.clear(); metRows = metGood; mock.timers.reset(); });
+beforeEach(() => {
+    sent = []; store.clear(); metRows = metGood; mock.timers.reset();
+    store.set('usuarios/admin', { role: 'admin' });
+    store.set('usuarios/kiter', { role: 'user' });
+});
+
+test('prueba ?to: un admin lo recibe solo en su número, sin marcar el día', async () => {
+    mock.timers.enable({ apis: ['Date'], now: NOW });
+    const r = await run({ query: { to: '(0) 2983-500324' }, auth: 'Bearer tok-admin' });
+    assert.equal(r.body.sent, 1);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].body.chatId, '5492983500324@c.us');
+    assert.match(sent[0].body.message, /^\[PRUEBA\]/);
+    assert.equal(store.has('telegram_alerts/tomorrow_alert'), false);
+});
+
+test('prueba ?to: si mañana no da, igual manda la prueba avisando que no saldría', async () => {
+    mock.timers.enable({ apis: ['Date'], now: NOW });
+    metRows = metGood.map(r => ({ ...r, data: { instant: { details: { wind_speed: 4, wind_from_direction: 110 } } } }));
+    const r = await run({ query: { to: '2983500324' }, auth: 'Bearer tok-admin' });
+    assert.equal(sent.length, 1);
+    assert.match(sent[0].body.message, /no saldría/);
+    assert.equal(r.body.sent, 1);
+});
+
+test('prueba ?to: un usuario común no puede', async () => {
+    const r = await run({ query: { to: '2983500324' }, auth: 'Bearer tok-kiter' });
+    assert.equal(r.code, 403);
+    assert.equal(sent.length, 0);
+});
+
+test('prueba ?to: el CRON_SECRET no alcanza, hace falta sesión de admin', async () => {
+    const r = await run({ query: { to: '2983500324' }, auth: 'Bearer sec' });
+    assert.ok(r.code === 401 || r.code === 403);
+    assert.equal(sent.length, 0);
+});
 
 test('sin CRON_SECRET correcto: 401', async () => {
     const r = await run({ auth: 'Bearer otro' });

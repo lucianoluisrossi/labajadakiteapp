@@ -3149,6 +3149,26 @@ try {
         }
     });
 
+    const adminTomorrowBtn = document.getElementById('admin-tomorrow-test');
+    if (adminTomorrowBtn) adminTomorrowBtn.addEventListener('click', async () => {
+        const phoneInput = document.getElementById('admin-tomorrow-phone');
+        const resultEl = document.getElementById('admin-tomorrow-result');
+        const phone = (phoneInput?.value || '').trim();
+        if (!phone) { phoneInput?.focus(); return; }
+        adminTomorrowBtn.disabled = true;
+        try {
+            const res = await authFetch(`/api/tomorrow-alert?to=${encodeURIComponent(phone)}`);
+            const json = await res.json();
+            resultEl.textContent = json.ok ? `✅ Enviado a ${json.chatId}` : `⚠️ ${json.error || JSON.stringify(json)}`;
+            resultEl.className = `text-[10px] text-center mt-2 ${json.ok ? 'text-green-600' : 'text-orange-500'}`;
+        } catch (e) {
+            resultEl.textContent = `❌ Error: ${e.message}`;
+            resultEl.className = 'text-[10px] text-center mt-2 text-red-500';
+        } finally {
+            adminTomorrowBtn.disabled = false;
+        }
+    });
+
 
     // Setear fecha de hoy en el selector de visitantes
     const adminVisitantesDateInput = document.getElementById('admin-visitantes-date');

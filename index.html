@@ -1091,6 +1091,12 @@
                         <p class="text-xs text-gray-500 mb-3 mt-1">Envía una alerta de prueba a todos los canales ignorando condiciones de viento y anti-spam.</p>
                         <button id="admin-test-alert" class="bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors active:scale-95">⚡ Enviar alerta de prueba</button>
                         <p id="admin-test-alert-result" class="hidden text-[10px] text-center mt-2"></p>
+                        <p class="text-xs text-gray-500 mb-2 mt-4">Prueba del aviso de mañana (20 hs): lo manda solo al número que pongas, sin afectar el envío real.</p>
+                        <div class="flex gap-2">
+                            <input id="admin-tomorrow-phone" type="tel" placeholder="Nro sin 0 ni 15 (ej: 2983123456)" class="flex-1 min-w-0 p-2 border border-gray-300 rounded-xl text-xs focus:outline-none focus:border-sky-500">
+                            <button id="admin-tomorrow-test" class="bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors active:scale-95">📅 Probar aviso</button>
+                        </div>
+                        <p id="admin-tomorrow-result" class="hidden text-[10px] text-center mt-2"></p>
                     </div>
                 </div>
 

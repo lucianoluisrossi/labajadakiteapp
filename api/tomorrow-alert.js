@@ -2,10 +2,12 @@
 // Evening cron (20:00 AR): if MET Norway forecasts a good day tomorrow, send a short heads-up by WhatsApp.
 // Teaser only; the full AI analysis stays in the app (VIP). At most one message per forecast day.
 // ?dry=1 builds the message and returns it without sending or marking (for previews).
+// ?to=<AR number> (admin session only) sends a [PRUEBA] copy to that number only, without marking the day.
 
 import { initFirebase } from './_firebase.js';
 import admin from 'firebase-admin';
-import { WIND_THRESHOLD, GOOD_DIRECTIONS, degreesToCardinal, sendToGreenAPITargets } from './telegram-alert.js';
+import { requireRole } from './_auth.js';
+import { WIND_THRESHOLD, GOOD_DIRECTIONS, degreesToCardinal, sendToGreenAPITargets, sendViaGreenAPI } from './telegram-alert.js';
 import { FORECAST_URL, FORECAST_HEADERS, metToHourly } from './verdict.js';
 
 const FIRST_HOUR = 9;
@@ -51,7 +53,32 @@ async function getHourly() {
     }
 }
 
+// Same normalization as admin-subscribe-wa: drop non-digits, leading 0 and 15 -> 549XXXXXXXXXX@c.us
+function toChatId(phone) {
+    const digits = String(phone).replace(/\D/g, '').replace(/^0/, '').replace(/^15/, '');
+    return digits.length >= 8 ? `549${digits}@c.us` : null;
+}
+
+async function sendTest(req, res) {
+    const db = initFirebase();
+    if (!await requireRole(req, res, db, ['admin'])) return;
+    const chatId = toChatId(req.query.to);
+    if (!chatId) return res.status(400).json({ error: 'Número inválido' });
+
+    const hourly = await getHourly();
+    if (!hourly) return res.status(502).json({ error: 'Pronóstico no disponible' });
+    const now = new Date();
+    const message = buildTomorrowAlert(hourly, now)
+        || `🪁 Mañana (${tomorrowDay(now)}) el pronóstico no da: esta noche el aviso no saldría.`;
+
+    const ok = await sendViaGreenAPI(chatId, `[PRUEBA] ${message}`);
+    if (!ok) return res.status(500).json({ error: 'No salió por WhatsApp' });
+    return res.status(200).json({ ok: true, sent: 1, chatId });
+}
+
 export default async function handler(req, res) {
+    if (req.query?.to) return sendTest(req, res);
+
     const cronSecret = process.env.CRON_SECRET;
     const dry = Boolean(req.query?.dry);
     if (!dry && cronSecret && req.headers?.authorization !== `Bearer ${cronSecret}`) {

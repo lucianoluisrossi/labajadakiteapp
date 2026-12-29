@@ -77,7 +77,7 @@ async function greenApiPost(method, body) {
 }
 
 // Con imagen: sendFileByUrl con el texto como epígrafe; si falla, texto solo
-async function sendViaGreenAPI(chatId, text, imageUrl = null) {
+export async function sendViaGreenAPI(chatId, text, imageUrl = null) {
     if (imageUrl && await greenApiPost('sendFileByUrl', { chatId, urlFile: imageUrl, fileName: 'viento-la-bajada.png', caption: text })) {
         return true;
     }

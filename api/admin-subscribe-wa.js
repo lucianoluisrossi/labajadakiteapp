@@ -14,7 +14,7 @@ async function sendWelcome(chatId, name) {
     const message =
 `🪁 ¡Bienvenido a La Bajada Wind Alert, ${name}!
 
-Te avisaremos cuando el viento supere 14 kts en condiciones ideales (9 a 19hs) 🌊
+Te avisaremos cuando el viento promedie 16 kts o más en condiciones ideales (9 a 19hs) 🌊
 
 Para dejar de recibir alertas mandá *STOP*.`;
     await fetch(`https://api.green-api.com/waInstance${instanceId}/sendMessage/${token}`, {
