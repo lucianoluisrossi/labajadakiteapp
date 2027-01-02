@@ -867,6 +867,41 @@ try {
     switchView(initialView && initialView !== 'admin' ? initialView : 'dashboard', { fromHistory: true });
     window.addEventListener('popstate', () => switchView(viewFromHash(location.hash) || 'dashboard', { fromHistory: true }));
     
+    // --- BOTÓN PEDIR: globito una vez por dispositivo y después un saltito, hasta que se toca (por ese día) ---
+    const orderLink = document.getElementById('order-link');
+    const ORDER_BUBBLE_MS = 5000;
+    const orderToday = () => new Date().toLocaleDateString('en-CA');
+    let orderBubbleTimer = null;
+
+    function startOrderHop() {
+        orderLink.classList.remove('order-bubble-on');
+        if (localStorage.getItem('orderTappedDay') !== orderToday()) orderLink.classList.add('order-hop');
+    }
+
+    function tryOrderBubble() {
+        // Esperar a que no haya nada encima: modal, pantalla de carga o avisos de instalación
+        const blocked = document.visibilityState !== 'visible' || anyOverlayOpen()
+            || [...document.querySelectorAll('#ios-install-hint, #pwa-install-btn')].some(el => el.getClientRects().length > 0);
+        if (blocked) return;
+        clearInterval(orderBubbleTimer);
+        localStorage.setItem('orderBubbleShown', '1');
+        orderLink.classList.remove('order-hop');
+        orderLink.classList.add('order-bubble-on');
+        setTimeout(startOrderHop, ORDER_BUBBLE_MS);
+    }
+
+    if (orderLink) {
+        orderLink.addEventListener('click', () => {
+            clearInterval(orderBubbleTimer);
+            localStorage.setItem('orderBubbleShown', '1');
+            localStorage.setItem('orderTappedDay', orderToday());
+            orderLink.classList.remove('order-bubble-on', 'order-hop');
+        });
+        // El saltito corre también mientras el globito espera lugar (ej.: aviso de instalación fijo)
+        startOrderHop();
+        if (!localStorage.getItem('orderBubbleShown')) orderBubbleTimer = setInterval(tryOrderBubble, 4000);
+    }
+
     // Marcar clasificados como leidos
     function markClassifiedsAsRead() {
         const now = Date.now();

@@ -96,6 +96,28 @@
         /* Logos de escuelas: dark mode fondo blanco */
         html.dark .logo-circle { background-color: white !important; }
         /* Cards dinámicas con fondo claro (verde, azul, naranja...) → texto oscuro */
+        /* Botón Pedir: globito la primera vez y después un saltito cada 9 s (ver app.js) */
+        #order-bubble {
+            display: none; position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+            padding: 8px 14px; border-radius: 9999px; white-space: nowrap;
+            background: #f97316; color: #fff; font-size: 13px; font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,.25);
+            animation: order-bubble 1s ease-in-out infinite;
+        }
+        #order-bubble::after {
+            content: ''; position: absolute; top: 100%; left: 50%; margin-left: -7px;
+            border: 7px solid transparent; border-top-color: #f97316; border-bottom-width: 0;
+        }
+        .order-bubble-on #order-bubble { display: block; }
+        .order-hop #order-icon { animation: order-hop 9s ease-in-out infinite; }
+        @keyframes order-bubble { 50% { transform: translate(-50%, -6px); } }
+        @keyframes order-hop {
+            0%, 11%, 100% { transform: none; }
+            3% { transform: translateY(-7px) rotate(-12deg); }
+            6% { transform: translateY(0) rotate(10deg); }
+            8% { transform: translateY(-3px) rotate(-6deg); }
+        }
+        @media (prefers-reduced-motion: reduce) { #order-bubble, .order-hop #order-icon { animation: none; } }
+
         /* Aviso en la pestaña Más: visible si Comunidad o Clasificados tienen algo sin leer */
         #more-badge { display: none; }
         body:has(#notification-badge:not(.hidden)) #more-badge,
@@ -1122,7 +1144,7 @@
                 <button type="button" data-view="dashboard" class="tab-btn relative flex flex-col items-center gap-0.5 py-2 text-gray-500 transition-colors"><span class="text-xl leading-none">🌬️</span><span class="text-[10px] font-bold">Viento</span></button>
                 <button type="button" data-view="forecast" class="tab-btn relative flex flex-col items-center gap-0.5 py-2 text-gray-500 transition-colors"><span class="text-xl leading-none">📈</span><span class="text-[10px] font-bold">Pronóstico</span></button>
                 <!-- Link externo a la carta del parador: sin .tab-btn porque no es una vista -->
-                <a id="order-link" href="https://labajada.com.ar/" target="_blank" rel="noopener" class="relative flex flex-col items-center gap-0.5 py-2 text-gray-500 transition-colors"><span class="text-xl leading-none">🍔</span><span class="text-[10px] font-bold">Pedir</span></a>
+                <a id="order-link" href="https://labajada.com.ar/" target="_blank" rel="noopener" class="relative flex flex-col items-center gap-0.5 py-2 text-gray-500 transition-colors"><span id="order-icon" class="text-xl leading-none">🍔</span><span class="text-[10px] font-bold">Pedir</span><span id="order-bubble">¿Hambre? Pedí acá</span></a>
                 <button type="button" data-view="emergency" class="tab-btn relative flex flex-col items-center gap-0.5 py-2 text-gray-500 transition-colors"><span class="text-xl leading-none">🚨</span><span class="text-[10px] font-bold">Emergencias</span></button>
                 <button type="button" data-view="more" class="tab-btn relative flex flex-col items-center gap-0.5 py-2 text-gray-500 transition-colors"><span class="text-xl leading-none">☰</span><span class="text-[10px] font-bold">Más</span><span id="more-badge" class="absolute top-0.5 right-[18%] bg-red-500 text-white text-[10px] font-bold px-1.5 rounded-full border border-white">!</span></button>
             </div>
