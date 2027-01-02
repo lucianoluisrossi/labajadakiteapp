@@ -319,7 +319,7 @@ try {
         updateAuthUI(user);
         updateVipUI(user);
         updateNovedadesAdminUI(user);
-        fetchWeatherData(true); // pasar a vivo o a demora según la nueva sesión
+        restartWind(); // pasar a vivo o a demora según la nueva sesión
 
         // Escuchar en tiempo real el doc VIP del email de login y, si el usuario vinculó
         // otro email de MP (usuarios/{uid}.mp_email), también ese. Es VIP si alguno está activo.
@@ -1401,19 +1401,6 @@ try {
         return ['bg-gray-100', 'border-gray-300']; 
     }
     
-    function getMockWeatherData() {
-        return {
-            code: 0, msg: "success",
-            data: {
-                outdoor: { temperature: { value: "24.5", unit: "°C" }, humidity: { value: "55", unit: "%" } },
-                wind: { wind_speed: { value: "19.5", unit: "kts" }, wind_gust: { value: "24.2", unit: "kts" }, wind_direction: { value: "95", unit: "deg" } },
-                pressure: { relative: { value: "1015", unit: "hPa" } },
-                rainfall: { daily: { value: "0.0", unit: "mm" } },
-                solar_and_uvi: { uvi: { value: "7" } }
-            }
-        };
-    }
-
     // Buffer circular para promedio de viento (4 minutos = 8 lecturas cada 30 seg)
     const WIND_BUFFER_SIZE = 8;
     const windSpeedBuffer = [];
@@ -1531,19 +1518,24 @@ try {
     async function fetchWeatherJson() {
         let access = null;
         if (currentUser?.email) {
-            try {
-                const token = await currentUser.getIdToken();
-                const res = await fetch(`${weatherApiUrl}?live=1`, { headers: { Authorization: `Bearer ${token}` } });
-                if (res.ok) {
-                    const json = await res.json();
-                    setWindTier('live', json.access);
-                    return json;
-                }
-                if (res.status === 403) access = (await res.json().catch(() => ({}))).access || null;
-            } catch (e) { console.warn('Viento en vivo no disponible:', e); }
+            // Un reintento: al volver a la app la red del teléfono puede tardar en despertar
+            for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                    const token = await currentUser.getIdToken();
+                    const res = await fetch(`${weatherApiUrl}?live=1`, { headers: { Authorization: `Bearer ${token}` } });
+                    if (res.ok) {
+                        const json = await res.json();
+                        return { json, tier: 'live', access: json.access };
+                    }
+                    if (res.status === 403) {
+                        access = (await res.json().catch(() => ({}))).access || null;
+                        break;
+                    }
+                } catch (e) { console.warn('Viento en vivo no disponible:', e); }
+                if (attempt === 0) await new Promise(r => setTimeout(r, 500));
+            }
         }
-        setWindTier('delayed', access);
-        return fetchWithBackoff(weatherApiUrl, {});
+        return { json: await fetchWithBackoff(weatherApiUrl, {}), tier: 'delayed', access };
     }
 
     const windTierBanner = document.getElementById('wind-tier-banner');
@@ -1561,8 +1553,14 @@ try {
             }
             windTierBanner.textContent = text || '';
             windTierBanner.classList.toggle('hidden', !text);
+            const delayed = tier === 'delayed';
+            ['bg-red-600', 'text-white', 'border-red-600', 'text-sm'].forEach(c => windTierBanner.classList.toggle(c, delayed));
+            ['bg-amber-100', 'text-amber-900', 'border-amber-300', 'text-xs'].forEach(c => windTierBanner.classList.toggle(c, !delayed));
         }
-        if (changed) renderHistoryForTier();
+        if (changed) {
+            clearWindBuffers(); // no promediar lecturas con demora y en vivo
+            renderHistoryForTier();
+        }
         if (changed || !kitebotShown) resetKitebot();
     }
 
@@ -1628,23 +1626,60 @@ try {
     const windScenePaused = document.getElementById('wind-scene-paused');
     if (windScenePaused) windScenePaused.addEventListener('click', openLiveUpsell);
 
+    // Un refresco fallido no borra una lectura recibida hace menos de esto
+    const RECENT_WIND_MS = 60000;
+    const AUTH_WAIT_MS = 5000;
+    let authWaitExpired = false;
+    let weatherRequestId = 0;
+    let lastHandledRequestId = 0; // las respuestas de pedidos anteriores a este se descartan
+    let lastWindReceivedAt = 0;
+
+    function clearWindBuffers() {
+        windSpeedBuffer.length = 0;
+        windGustBuffer.length = 0;
+    }
+
+    // Sesión nueva o vuelta a la app: descarta pedidos en curso y lecturas anteriores
+    function restartWind() {
+        lastHandledRequestId = weatherRequestId + 1;
+        clearWindBuffers();
+        fetchWeatherData(Date.now() - lastWindReceivedAt < RECENT_WIND_MS);
+    }
+
+    function showNoConnection() {
+        showSkeletons(false);
+        errorEl.classList.remove('hidden');
+        connectionWarning?.classList.add('hidden');
+        lastUpdateTime = null;
+        if (lastUpdatedEl) lastUpdatedEl.textContent = 'Sin conexión';
+        [highlightWindSpeedEl, highlightGustEl, highlightWindDirEl, tempEl, humidityEl, pressureEl, rainfallDailyEl, uviEl, stabilityDataEl]
+            .forEach(el => { if (el) el.textContent = '--'; });
+        if (windArrowEl) windArrowEl.style.visibility = 'hidden';
+        const neutral = ['bg-gray-100', 'border-gray-300'];
+        [unifiedWindDataCardEl, gustInfoContainer, stabilityCardEl].forEach(el => { if (el) updateCardColors(el, neutral); });
+        updateCardColors(verdictCardEl, ['bg-red-400', 'border-red-600']);
+        verdictDataEl.textContent = 'SIN CONEXIÓN';
+    }
+
     async function fetchWeatherData(silent = false) {
+        // Sin saber la sesión se pediría el viento con demora también para los VIP
+        if (!authResolved && !authWaitExpired) return;
         if (!silent) showSkeletons(true);
-        errorEl.classList.add('hidden');
-        let json;
+        const requestId = ++weatherRequestId;
         try {
-            try {
-                json = await fetchWeatherJson();
-            } catch (e) {
-                console.warn("API real falló, usando MOCK.");
-                json = getMockWeatherData();
-            }
+            const { json, tier, access } = await fetchWeatherJson();
+            if (requestId < lastHandledRequestId) return;
+            lastHandledRequestId = requestId;
+            setWindTier(tier, access);
+            errorEl.classList.add('hidden');
 
             // Verificar si hay datos válidos (no array vacío)
             const hasValidData = json.code === 0 && json.data && !Array.isArray(json.data);
             
             if (hasValidData) {
                 const data = json.data;
+                lastWindReceivedAt = Date.now();
+                if (windArrowEl) windArrowEl.style.visibility = '';
                 
                 // Solo actualizar lastUpdateTime cuando hay datos reales de la estación
                 if (data.outdoor?.temperature?.time) {
@@ -1734,10 +1769,9 @@ try {
             }
         } catch (error) {
             console.error(error);
-            errorEl.classList.remove('hidden');
-            showSkeletons(false);
-            updateCardColors(verdictCardEl, ['bg-red-400', 'border-red-600']);
-            verdictDataEl.textContent = 'Error API';
+            if (requestId < lastHandledRequestId) return;
+            lastHandledRequestId = requestId;
+            if (Date.now() - lastWindReceivedAt >= RECENT_WIND_MS) showNoConnection();
         }
     }
     
@@ -1852,14 +1886,20 @@ try {
         });
     }
 
-    fetchWeatherData();
+    // El primer pedido sale cuando Firebase confirma la sesión; si tarda demasiado, se muestra el público
+    showSkeletons(true);
+    setTimeout(() => {
+        if (authResolved) return;
+        authWaitExpired = true;
+        fetchWeatherData();
+    }, AUTH_WAIT_MS);
     setInterval(() => fetchWeatherData(true), 30000);
     setInterval(updateTimeAgo, 5000);
 
     // Refrescar datos al volver al foco (unlock, cambio de app, etc.)
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
-            fetchWeatherData(true); // silencioso — sin skeletons
+            restartWind();
         }
     });
 

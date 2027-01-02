@@ -1,6 +1,6 @@
 // Service Worker - La Bajada Kite App
-const CACHE_NAME = 'labajada-cache-v7';
-const RUNTIME_CACHE = 'labajada-runtime-v7';
+const CACHE_NAME = 'labajada-cache-v8';
+const RUNTIME_CACHE = 'labajada-runtime-v8';
 
 // Archivos críticos que deben estar cacheados
 const CRITICAL_ASSETS = [
@@ -67,6 +67,11 @@ self.addEventListener('fetch', (event) => {
 
   // Ignorar extensiones de chrome
   if (url.protocol === 'chrome-extension:') {
+    return;
+  }
+
+  // Viento: siempre de la red, nunca una copia guardada
+  if (url.pathname === '/api/data') {
     return;
   }
 

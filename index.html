@@ -232,38 +232,19 @@
                     <button id="wind-scene-paused" type="button" class="hidden absolute inset-0 m-auto h-fit w-fit px-3 py-1.5 rounded-full text-xs font-bold bg-white/90 text-gray-900 shadow-lg border border-amber-300">⏸ Viento con demora · Verlo en vivo →</button>
                 </div>
 
-                <!-- Aviso de acceso al viento: con demora (gratis) o prueba VIP -->
-                <button id="wind-tier-banner" type="button" class="hidden w-full mb-2 py-1.5 px-3 rounded-xl text-xs font-bold text-center bg-amber-100 text-amber-900 border border-amber-300"></button>
-
                 <!-- 2. STATUS DEL SPOT -->
                 <div id="verdict-card" class="mb-3 py-2 px-4 rounded-xl border border-gray-200 transition-colors duration-300 text-center">
                     <p class="text-gray-500 text-[9px] font-bold uppercase tracking-widest mb-0.5">🪁 Estado del Spot</p>
                     <div id="verdict-data-loader" class="skeleton-loader skeleton-text-xl mx-auto" style="width: 60%;"></div>
                     <p id="verdict-data" class="data-content text-xl font-black text-gray-900">Calculando...</p>
                 </div>
-                <!-- Day analysis (api/verdict.js): generated only when the user asks for it. VIP/trial get the text; others, the VIP upsell -->
-                <div id="kitebot-card" class="hidden mb-3">
-                    <button id="kitebot-cta" type="button" class="kb-glow w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-left shadow-md active:scale-[0.98] transition-transform">
-                        <span class="flex items-center gap-3">
-                            <span class="text-2xl">🪁</span>
-                            <span class="flex-1">
-                                <span id="kitebot-cta-title" class="block font-black text-sm">¿Se navega hoy? Pedí el análisis del día</span>
-                                <span id="kitebot-cta-sub" class="block text-[11px] text-sky-100">Hoy y los próximos 3 días, con IA</span>
-                            </span>
-                            <span id="kitebot-cta-icon" class="text-lg">✨</span>
-                        </span>
-                    </button>
-                    <div id="kitebot-result" class="hidden py-2 px-4 rounded-xl border border-sky-200 bg-sky-50 fade-in">
-                        <p class="text-sky-700 text-[9px] font-bold uppercase tracking-widest mb-0.5">🪁 Análisis del día</p>
-                        <p id="kitebot-text" class="text-sm text-gray-800 leading-snug whitespace-pre-line"></p>
-                        <p id="kitebot-meta" class="text-[10px] text-gray-400 mt-1"></p>
-                    </div>
-                </div>
                 <!-- Sin viento: sugerencia de clasificados -->
                 <button id="flojo-classifieds-hint" type="button" class="hidden w-full -mt-1 mb-3 py-1.5 px-3 rounded-xl text-xs font-bold text-orange-800 bg-orange-50 border border-orange-200">🏷️ ¿Sin viento hoy? Mirá equipos en venta →</button>
 
                 <!-- 2. INSTRUMENTOS DE VIENTO -->
                 <div id="unified-wind-data-card" class="p-4 rounded-xl border border-gray-200 transition-colors duration-300 bg-white/40">
+                    <!-- Aviso de acceso al viento: con demora (gratis) o prueba VIP. Colores en setWindTier (app.js) -->
+                    <button id="wind-tier-banner" type="button" class="hidden w-full mb-3 py-2 px-3 rounded-xl font-black text-center border shadow-md"></button>
                     <div class="flex flex-row items-center justify-between">
 
                         <!-- Columna Dirección (35%) -->
@@ -318,9 +299,26 @@
                     </p>
                 </div>
 
+                <!-- Day analysis (api/verdict.js): generated only when the user asks for it. VIP/trial get the text; others, the VIP upsell -->
+                <div id="kitebot-card" class="hidden mt-3">
+                    <button id="kitebot-cta" type="button" class="kb-glow w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-left shadow-md active:scale-[0.98] transition-transform">
+                        <span class="flex items-center gap-3">
+                            <span class="text-2xl">🪁</span>
+                            <span class="flex-1">
+                                <span id="kitebot-cta-title" class="block font-black text-sm">¿Se navega hoy? Pedí el análisis del día</span>
+                                <span id="kitebot-cta-sub" class="block text-[11px] text-sky-100">Hoy y los próximos 3 días, con IA</span>
+                            </span>
+                            <span id="kitebot-cta-icon" class="text-lg">✨</span>
+                        </span>
+                    </button>
+                    <div id="kitebot-result" class="hidden py-2 px-4 rounded-xl border border-sky-200 bg-sky-50 fade-in">
+                        <p class="text-sky-700 text-[9px] font-bold uppercase tracking-widest mb-0.5">🪁 Análisis del día</p>
+                        <p id="kitebot-text" class="text-sm text-gray-800 leading-snug whitespace-pre-line"></p>
+                        <p id="kitebot-meta" class="text-[10px] text-gray-400 mt-1"></p>
+                    </div>
+                </div>
 
-
-                <div id="error-message" class="hidden mt-4 p-4 bg-red-600 text-white rounded-xl text-center">Error al cargar los datos del clima.</div>
+                <div id="error-message" class="hidden mt-4 p-4 bg-red-600 text-white rounded-xl text-center">Sin conexión: no pudimos cargar el viento. Reintentamos cada 30 segundos.</div>
             </div>
 
             <!-- HISTORIAL DE VIENTO -->
