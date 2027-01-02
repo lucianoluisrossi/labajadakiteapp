@@ -1118,9 +1118,11 @@
 
         <!-- BARRA DE PESTAÑAS (navegación principal; reemplaza los botones flotantes) -->
         <nav id="tab-bar" class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-gray-200 shadow-lg" style="padding-bottom: env(safe-area-inset-bottom);">
-            <div class="max-w-xl mx-auto grid grid-cols-4">
+            <div class="max-w-xl mx-auto grid grid-cols-5">
                 <button type="button" data-view="dashboard" class="tab-btn relative flex flex-col items-center gap-0.5 py-2 text-gray-500 transition-colors"><span class="text-xl leading-none">🌬️</span><span class="text-[10px] font-bold">Viento</span></button>
                 <button type="button" data-view="forecast" class="tab-btn relative flex flex-col items-center gap-0.5 py-2 text-gray-500 transition-colors"><span class="text-xl leading-none">📈</span><span class="text-[10px] font-bold">Pronóstico</span></button>
+                <!-- Link externo a la carta del parador: sin .tab-btn porque no es una vista -->
+                <a id="order-link" href="https://labajada.com.ar/" target="_blank" rel="noopener" class="relative flex flex-col items-center gap-0.5 py-2 text-gray-500 transition-colors"><span class="text-xl leading-none">🍔</span><span class="text-[10px] font-bold">Pedir</span></a>
                 <button type="button" data-view="emergency" class="tab-btn relative flex flex-col items-center gap-0.5 py-2 text-gray-500 transition-colors"><span class="text-xl leading-none">🚨</span><span class="text-[10px] font-bold">Emergencias</span></button>
                 <button type="button" data-view="more" class="tab-btn relative flex flex-col items-center gap-0.5 py-2 text-gray-500 transition-colors"><span class="text-xl leading-none">☰</span><span class="text-[10px] font-bold">Más</span><span id="more-badge" class="absolute top-0.5 right-[18%] bg-red-500 text-white text-[10px] font-bold px-1.5 rounded-full border border-white">!</span></button>
             </div>
