@@ -824,6 +824,7 @@ try {
         forecast:    { el: document.getElementById('view-forecast'), hash: '#pronostico' },
         community:   { el: viewCommunity, hash: '#comunidad' },
         classifieds: { el: viewClassifieds, hash: '#clasificados' },
+        emergency:   { el: document.getElementById('view-emergency'), hash: '#emergencias' },
         more:        { el: document.getElementById('view-more'), hash: '#mas' },
         admin:       { el: viewAdmin, hash: '#admin' },
     };
@@ -836,9 +837,10 @@ try {
         Object.values(VIEWS).forEach(v => v.el?.classList.add('hidden'));
         VIEWS[viewName].el?.classList.remove('hidden');
 
-        // Pestaña activa (admin no tiene pestaña)
+        // Pestaña activa (admin no tiene pestaña; Comunidad y Clasificados están dentro de Más)
+        const activeTab = ['community', 'classifieds'].includes(viewName) ? 'more' : viewName;
         tabButtons.forEach(btn => {
-            const active = btn.dataset.view === viewName;
+            const active = btn.dataset.view === activeTab;
             btn.classList.toggle('text-sky-600', active);
             btn.classList.toggle('text-gray-500', !active);
             btn.setAttribute('aria-current', active ? 'page' : 'false');
@@ -859,7 +861,7 @@ try {
         else if (viewName === 'admin') initAdminPanel();
     }
 
-    tabButtons.forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+    document.querySelectorAll('#tab-bar .tab-btn, .more-item').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
     // Vista inicial según la dirección (#pronostico, #comunidad…); admin no se abre por link
     const initialView = viewFromHash(location.hash);
     switchView(initialView && initialView !== 'admin' ? initialView : 'dashboard', { fromHistory: true });
