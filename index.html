@@ -96,7 +96,7 @@
         /* Logos de escuelas: dark mode fondo blanco */
         html.dark .logo-circle { background-color: white !important; }
         /* Cards dinámicas con fondo claro (verde, azul, naranja...) → texto oscuro */
-        /* Botón Pedir: globito cada 3 horas y un saltito cada 9 s (ver app.js) */
+        /* Botón Pedir: globito cada 3 horas y 3 s de saltitos cada 9 s (ver app.js) */
         #order-bubble {
             display: none; position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
             padding: 8px 14px; border-radius: 9999px; white-space: nowrap;
@@ -111,10 +111,10 @@
         .order-hop #order-icon { animation: order-hop 9s ease-in-out infinite; }
         @keyframes order-bubble { 50% { transform: translate(-50%, -6px); } }
         @keyframes order-hop {
-            0%, 11%, 100% { transform: none; }
-            3% { transform: translateY(-7px) rotate(-12deg); }
-            6% { transform: translateY(0) rotate(10deg); }
-            8% { transform: translateY(-3px) rotate(-6deg); }
+            0%, 11%, 22%, 33%, 100% { transform: none; }
+            3%, 14%, 25% { transform: translateY(-7px) rotate(-12deg); }
+            6%, 17%, 28% { transform: translateY(0) rotate(10deg); }
+            8%, 19%, 30% { transform: translateY(-3px) rotate(-6deg); }
         }
         @media (prefers-reduced-motion: reduce) { #order-bubble, .order-hop #order-icon { animation: none; } }
 
