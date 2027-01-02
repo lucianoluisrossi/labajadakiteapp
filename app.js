@@ -867,15 +867,16 @@ try {
     switchView(initialView && initialView !== 'admin' ? initialView : 'dashboard', { fromHistory: true });
     window.addEventListener('popstate', () => switchView(viewFromHash(location.hash) || 'dashboard', { fromHistory: true }));
     
-    // --- BOTÓN PEDIR: globito una vez por dispositivo y después un saltito, hasta que se toca (por ese día) ---
+    // --- BOTÓN PEDIR: globito una vez por dispositivo y después un saltito, que se pausa 20 min al tocarlo ---
     const orderLink = document.getElementById('order-link');
     const ORDER_BUBBLE_MS = 5000;
-    const orderToday = () => new Date().toLocaleDateString('en-CA');
+    const ORDER_PAUSE_MS = 20 * 60000;
     let orderBubbleTimer = null;
 
-    function startOrderHop() {
-        orderLink.classList.remove('order-bubble-on');
-        if (localStorage.getItem('orderTappedDay') !== orderToday()) orderLink.classList.add('order-hop');
+    function updateOrderHop() {
+        if (orderLink.classList.contains('order-bubble-on')) return;
+        const tappedAt = Number(localStorage.getItem('orderTappedAt')) || 0;
+        orderLink.classList.toggle('order-hop', Date.now() - tappedAt >= ORDER_PAUSE_MS);
     }
 
     function tryOrderBubble() {
@@ -887,18 +888,23 @@ try {
         localStorage.setItem('orderBubbleShown', '1');
         orderLink.classList.remove('order-hop');
         orderLink.classList.add('order-bubble-on');
-        setTimeout(startOrderHop, ORDER_BUBBLE_MS);
+        setTimeout(() => {
+            orderLink.classList.remove('order-bubble-on');
+            updateOrderHop();
+        }, ORDER_BUBBLE_MS);
     }
 
     if (orderLink) {
         orderLink.addEventListener('click', () => {
             clearInterval(orderBubbleTimer);
             localStorage.setItem('orderBubbleShown', '1');
-            localStorage.setItem('orderTappedDay', orderToday());
-            orderLink.classList.remove('order-bubble-on', 'order-hop');
+            localStorage.setItem('orderTappedAt', Date.now());
+            orderLink.classList.remove('order-bubble-on');
+            updateOrderHop();
         });
         // El saltito corre también mientras el globito espera lugar (ej.: aviso de instalación fijo)
-        startOrderHop();
+        updateOrderHop();
+        setInterval(updateOrderHop, 30000); // retoma el saltito al cumplirse la pausa, con la app abierta
         if (!localStorage.getItem('orderBubbleShown')) orderBubbleTimer = setInterval(tryOrderBubble, 4000);
     }
 
