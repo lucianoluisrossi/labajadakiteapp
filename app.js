@@ -867,11 +867,11 @@ try {
     switchView(initialView && initialView !== 'admin' ? initialView : 'dashboard', { fromHistory: true });
     window.addEventListener('popstate', () => switchView(viewFromHash(location.hash) || 'dashboard', { fromHistory: true }));
     
-    // --- BOTÓN PEDIR: globito una vez por dispositivo y después un saltito, que se pausa 20 min al tocarlo ---
+    // --- BOTÓN PEDIR: globito cada 3 horas y, entre medio, un saltito que se pausa 20 min al tocarlo ---
     const orderLink = document.getElementById('order-link');
     const ORDER_BUBBLE_MS = 5000;
+    const ORDER_BUBBLE_EVERY_MS = 3 * 3600000;
     const ORDER_PAUSE_MS = 20 * 60000;
-    let orderBubbleTimer = null;
 
     function updateOrderHop() {
         if (orderLink.classList.contains('order-bubble-on')) return;
@@ -880,12 +880,13 @@ try {
     }
 
     function tryOrderBubble() {
+        const shownAt = Number(localStorage.getItem('orderBubbleAt')) || 0;
+        if (Date.now() - shownAt < ORDER_BUBBLE_EVERY_MS) return;
         // Esperar a que no haya nada encima: modal, pantalla de carga o avisos de instalación
         const blocked = document.visibilityState !== 'visible' || anyOverlayOpen()
             || [...document.querySelectorAll('#ios-install-hint, #pwa-install-btn')].some(el => el.getClientRects().length > 0);
         if (blocked) return;
-        clearInterval(orderBubbleTimer);
-        localStorage.setItem('orderBubbleShown', '1');
+        localStorage.setItem('orderBubbleAt', Date.now());
         orderLink.classList.remove('order-hop');
         orderLink.classList.add('order-bubble-on');
         setTimeout(() => {
@@ -896,8 +897,7 @@ try {
 
     if (orderLink) {
         orderLink.addEventListener('click', () => {
-            clearInterval(orderBubbleTimer);
-            localStorage.setItem('orderBubbleShown', '1');
+            localStorage.setItem('orderBubbleAt', Date.now()); // quien ya entró no ve el globito por 3 horas
             localStorage.setItem('orderTappedAt', Date.now());
             orderLink.classList.remove('order-bubble-on');
             updateOrderHop();
@@ -905,7 +905,7 @@ try {
         // El saltito corre también mientras el globito espera lugar (ej.: aviso de instalación fijo)
         updateOrderHop();
         setInterval(updateOrderHop, 30000); // retoma el saltito al cumplirse la pausa, con la app abierta
-        if (!localStorage.getItem('orderBubbleShown')) orderBubbleTimer = setInterval(tryOrderBubble, 4000);
+        setInterval(tryOrderBubble, 4000);
     }
 
     // Marcar clasificados como leidos
